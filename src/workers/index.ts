@@ -1,321 +1,358 @@
-/// <reference path="../worker-configuration.d.ts" />
+/// <reference path="../../worker-configuration.d.ts" />
 
 import { createAuth } from "../auth";
+import { str, bool } from "../utils/str";
+import { landingPage } from "../pages/landing";
+import { pricingPage } from "../pages/pricing";
+import { accountPage } from "../pages/account";
+import { contentPage, contentScript } from "../pages/content";
+import { brandCSS } from "../styles/brand";
+import { landingScript } from "../scripts/landing";
+import { pricingScript } from "../scripts/pricing";
+import { accountScript } from "../scripts/account";
+import { sharedScript } from "../scripts/shared";
 
-export interface Env {
-  DB: D1Database;
-  KV: KVNamespace;
-  LEADS: KVNamespace;
-  POLAR_ACCESS_TOKEN: string;
-  POLAR_WEBHOOK_SECRET: string;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
-}
+// ---------------------------------------------------------------------------
+// CSP
+// ---------------------------------------------------------------------------
+// Inline scripts/styles are used throughout (Datastar expressions, brand CSS
+// injected via <script>/<style>). Sapling and Datastar are loaded from the
+// jsdelivr CDN. PostHog telemetry goes to us.i.posthog.com.
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net https://us-assets.i.posthog.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://us.i.posthog.com https://turnstile-siteverify-rfweb.cptkong1.workers.dev; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'";
 
-// Minimal inline CSS (fallback when CDN unavailable)
-const inlineCSS = `
-:root { --gap: 1rem; --font-sans: system-ui, sans-serif; }
-body { font-family: var(--font-sans); margin: 0; }
-.stack-gap { display: flex; flex-direction: column; gap: var(--gap); }
-.stack-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
-.w-100% { width: 100%; }
-.card { padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); background: white; }
-.button { padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; }
-.button--primary { background: #007bff; color: white; }
-.button--secondary { background: #6c757d; color: white; }
-.text-success { color: #28a745; }
-.text-error { color: #dc3545; }
-.text-center { text-align: center; }
-.in-page { min-height: 100vh; }
-`;
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
 
-// Inline HTML pages for Workers
 const pages: Record<string, string> = {
-  "/": `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Join Waitlist</title>
-  <style>${inlineCSS}</style>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
-  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js"></script>
-</head>
-<body class="in-page stack-center">
-  <div class="card stack-gap">
-    <h1>Join the Waitlist</h1>
-    <p>Get early access to our premium platform.</p>
-    <sapling-island loading="visible">
-      <template>
-        <div id="lead-collector" class="stack-gap" data-signals="email:'' submitted:false">
-          <div data-show="submitted">
-            <p class="text-success">Success! Check your email for access instructions.</p>
-          </div>
-          <div data-show="!submitted">
-            <form data-on-submit="@post('/api/collect-email')" data-target="#lead-collector" data-swap="innerHTML">
-              <input type="email" name="email" placeholder="you@example.com" data-bind="email" class="w-100%" required />
-              <button type="submit" data-attr-disabled="!$email || !$email.includes('@')" class="button button--primary w-100%">Get Early Access</button>
-            </form>
-          </div>
-        </div>
-      </template>
-    </sapling-island>
-  </div>
-</body>
-</html>`,
-  "/login": `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In</title>
-  <style>${inlineCSS}</style>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
-  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js"></script>
-</head>
-<body class="in-page stack-center">
-  <div class="card stack-gap">
-    <h1>Welcome Back</h1>
-    <sapling-island loading="eager">
-      <template>
-        <div class="stack-gap" data-signals="{email:'', password:'', loading:false, error:'', provider:'email'}">
-          <div style="display: flex; gap: 0.5rem;">
-            <button data-on-click="$provider='email'; $error=''" class="button" data-attr-class="$provider === 'email' ? 'button--primary' : 'button--secondary'">Email</button>
-            <button data-on-click="$provider='google'; $error=''" class="button" data-attr-class="$provider === 'google' ? 'button--primary' : 'button--secondary'">Google</button>
-          </div>
-          <div data-show="$provider === 'email'">
-            <form data-on-submit="signInWithEmail" class="stack-gap">
-              <input type="email" name="email" placeholder="you@example.com" data-bind="email" class="w-100%" required />
-              <input type="password" name="password" placeholder="Password" data-bind="password" class="w-100%" required />
-              <button type="submit" data-attr-disabled="$loading" class="button button--primary w-100%">Sign In</button>
-            </form>
-          </div>
-          <div data-show="$provider === 'google'">
-            <button data-on-click="signInWithGoogle" class="button button--primary w-100%">Sign in with Google</button>
-          </div>
-          <p data-show="$error" class="text-error">{{$error}}</p>
-        </div>
-      </template>
-    </sapling-island>
-  </div>
-  <script type="module">
-    const authClient = {
-      baseURL: window.location.origin,
-      async signInEmail(email, password) {
-        const resp = await fetch(this.baseURL + '/api/auth/sign-in/email', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
-        });
-        return resp.json();
-      },
-      async signInSocial(provider) {
-        const resp = await fetch(this.baseURL + '/api/auth/sign-in/social', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider })
-        });
-        const data = await resp.json();
-        if (data.url) window.location.href = data.url;
-        return data;
-      }
-    };
-    $signInWithEmail = async (e) => {
-      e.preventDefault();
-      $loading = true; $error = '';
-      const result = await authClient.signInEmail($email, $password);
-      if (result.error) { $error = result.error.message || 'Sign in failed'; $loading = false; }
-      else { window.location.href = '/premium'; }
-    };
-    $signInWithGoogle = async () => {
-      $loading = true; $error = '';
-      await authClient.signInSocial('google');
-    };
-  </script>
-</body>
-</html>`,
-  "/premium": `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Premium Content</title>
-  <style>${inlineCSS}</style>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
-  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js"></script>
-</head>
-<body class="in-page" style="padding: 2rem;">
-  <sapling-island loading="eager">
-    <template>
-      <div data-signals="{user: null, customerState: null, loading:true, sessionChecked:false}">
-        <div data-show="$loading && !$sessionChecked"><p>Loading...</p></div>
-        <div data-show="$sessionChecked && !$user" class="stack-center min-page">
-          <div class="card stack-gap text-center">
-            <h1>Premium Access Required</h1>
-            <p>Sign in to access premium content.</p>
-            <a href="/login"><button class="button button--primary">Sign In</button></a>
-          </div>
-        </div>
-        <div data-show="$customerState && $customerState.activeSubscriptions?.length > 0" style="padding: 2rem;">
-          <h1>Premium Content</h1>
-          <div class="card stack-gap">
-            <h2>Game Launcher Download</h2>
-            <p>Download your game launcher below.</p>
-            <a href="https://your-cdn.com/game-launcher.exe"><button class="button button--primary">Download Launcher</button></a>
-          </div>
-          <div style="margin-top: 1rem;">
-            <button data-on-click="openPortal" class="button button--primary">Manage Subscription</button>
-          </div>
-        </div>
-        <div data-show="$user && (!$customerState || $customerState.activeSubscriptions?.length === 0) && $sessionChecked" class="stack-center min-page">
-          <div class="card stack-gap text-center">
-            <h1>Upgrade to Premium</h1>
-            <p>Choose your plan to unlock exclusive content.</p>
-            <div class="stack-gap">
-              <button data-on-click="checkout('conscript')" class="button button--primary w-100%">Conscript - $5/mo</button>
-              <button data-on-click="checkout('knights')" class="button button--primary w-100%">Knights - $10/mo</button>
-              <button data-on-click="checkout('command')" class="button button--primary w-100%">Command - $20/mo</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-  </sapling-island>
-  <script type="module">
-    const authClient = {
-      baseURL: window.location.origin,
-      async getSession() {
-        const resp = await fetch(this.baseURL + '/api/auth/get-session', { method: 'GET', credentials: 'include' });
-        return resp.json();
-      },
-      async getCustomerState() {
-        const resp = await fetch(this.baseURL + '/api/auth/customer/state', { method: 'GET', credentials: 'include' });
-        return resp.json();
-      },
-      async checkout(options) {
-        const resp = await fetch(this.baseURL + '/api/auth/checkout', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(options)
-        });
-        const data = await resp.json();
-        if (data.url) window.location.href = data.url;
-        return data;
-      },
-      async openPortal() {
-        const resp = await fetch(this.baseURL + '/api/auth/customer/portal', { method: 'GET', credentials: 'include' });
-        const data = await resp.json();
-        if (data.url) window.location.href = data.url;
-        return data;
-      }
-    };
-    (async () => {
-      try {
-        const session = await authClient.getSession();
-        $sessionChecked = true; $loading = false;
-        if (session?.user) { $user = session.user; const stateResp = await authClient.getCustomerState(); if (stateResp?.data) $customerState = stateResp.data; }
-        else { $user = null; }
-      } catch (err) { $sessionChecked = true; $loading = false; $user = null; }
-    })();
-  </script>
-</body>
-</html>`,
-  "/signup": `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up</title>
-  <style>${inlineCSS}</style>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
-  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js"></script>
-</head>
-<body class="in-page stack-center">
-  <div class="card stack-gap">
-    <h1>Create Account</h1>
-    <sapling-island loading="eager">
-      <template>
-        <div class="stack-gap" data-signals="{email:'', password:'', name:'', loading:false, error:''}">
-          <form data-on-submit="signUp" class="stack-gap">
-            <input type="text" name="name" placeholder="Your name" data-bind="name" class="w-100%" required />
-            <input type="email" name="email" placeholder="you@example.com" data-bind="email" class="w-100%" required />
-            <input type="password" name="password" placeholder="Password" data-bind="password" class="w-100%" required />
-            <button type="submit" data-attr-disabled="$loading" class="button button--primary w-100%">Sign Up</button>
-          </form>
-          <p data-show="$error" class="text-error">{{$error}}</p>
-        </div>
-      </template>
-    </sapling-island>
-  </div>
-  <script type="module">
-    const authClient = {
-      baseURL: window.location.origin,
-      async signUpEmail(email, password, name) {
-        const resp = await fetch(this.baseURL + '/api/auth/sign-up/email', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, name })
-        });
-        return resp.json();
-      }
-    };
-    $signUp = async (e) => {
-      e.preventDefault();
-      $loading = true; $error = '';
-      const result = await authClient.signUpEmail($email, $password, $name);
-      if (result.error) { $error = result.error.message || 'Sign up failed'; $loading = false; }
-      else { window.location.href = '/premium'; }
-    };
-  </script>
-</body>
-</html>`
+  "/": landingPage,
+  "/pricing": pricingPage,
+  "/account": accountPage,
 };
 
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+  ): Promise<Response> {
     const url = new URL(request.url);
 
-    // Serve static pages
     const page = pages[url.pathname];
     if (page) {
       return new Response(page, {
-        headers: { "Content-Type": "text/html" },
+        headers: {
+          "Content-Type": "text/html",
+          "Content-Security-Policy": CSP,
+          "Cache-Control": "public, max-age=60, s-maxage=60",
+        },
       });
     }
 
-    // Auth routes - handle by better-auth (includes Polar webhooks at /polar/webhooks)
+    if (url.pathname === "/brand.css") {
+      return new Response(brandCSS, {
+        headers: {
+          "Content-Type": "text/css",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/landing.js") {
+      return new Response(landingScript, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/pricing.js") {
+      return new Response(pricingScript, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/account.js") {
+      return new Response(accountScript, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/content.js") {
+      return new Response(contentScript, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/shared.js") {
+      return new Response(sharedScript, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/content") {
+      return serveContent(request, env);
+    }
+
+    if (url.pathname === "/posthog.js") {
+      const key = env.POSTHOG_PROJECT_API_KEY;
+      const script = `!function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init os ds Ie us vs ss ls capture calculateEventProperties register register_once register_for_session unregister unregister_for_session ws getFeatureFlag getFeatureFlagPayload getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty bs ps createPersonProfile setInternalOrTestUser ys es $s opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing cs debug M gs getPageViewId captureTraceFeedback captureTraceMetric Qr".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init('${key}',{api_host:'https://us.i.posthog.com',defaults:'2026-01-30'});`;
+      return new Response(script, {
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/auth/initial-state") {
+      return handleInitialState(request, env);
+    }
+
+    if (url.pathname === "/api/auth/identify") {
+      return handleIdentify(request, env);
+    }
+
     if (url.pathname.startsWith("/api/auth")) {
-      const auth = createAuth(
-        env,
-        undefined,
-        getBaseURL(request)
-      );
+      // Cast: the global `Env` in worker-configuration.d.ts and the inline
+      // env type in createAuth() resolve `KVNamespace` from different scopes
+      // (ambient global vs explicit import) and TS treats them as distinct
+      // types. Runtime is unaffected.
+      const auth = createAuth(env as any, undefined, getBaseURL(request));
       return auth.handler(request);
     }
 
-    // Collect email endpoint
     if (request.method === "POST" && url.pathname === "/api/collect-email") {
       return handleCollectEmail(request, env);
     }
 
     return new Response("Not found", { status: 404 });
   },
-};
+} satisfies ExportedHandler<Env>;
 
 function getBaseURL(request: Request): string {
   return new URL(request.url).origin;
 }
 
-async function handleCollectEmail(request: Request, env: Env): Promise<Response> {
+// Subscription gating middleware. Checks the session cookie for an active
+// subscription and redirects to /pricing if the user is not subscribed.
+//
+// Dev mode: when DEV_MODE=true (set in .dev.vars, read locally by wrangler)
+// and the request includes ?dev in the query string, auth is skipped so you
+// can preview the gated page without setting up Google OAuth or Polar.
+// .dev.vars is never deployed, so this has no effect in production.
+async function serveContent(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const isDevBypass = env.DEV_MODE === "true" && url.searchParams.has("dev");
+
+  if (!isDevBypass) {
+    const user = await getSessionUser(request, env);
+    if (!user || user.tier === "free" || user.subscriptionStatus === "none") {
+      return Response.redirect(new URL("/pricing", request.url).toString(), 302);
+    }
+  }
+
+  return new Response(contentPage, {
+    headers: {
+      "Content-Type": "text/html",
+      "Content-Security-Policy": CSP,
+      "Cache-Control": "no-cache",
+    },
+  });
+}
+
+async function handleCollectEmail(
+  request: Request,
+  env: Env,
+): Promise<Response> {
   const { email } = (await request.json()) as { email: string };
 
   if (!email || !email.includes("@")) {
-    return new Response(JSON.stringify({ error: "Invalid email" }), { status: 400 });
+    console.log(JSON.stringify({ event: "collect_email_invalid", email: email.substring(0, 3) + "..." }));
+    return new Response(JSON.stringify({ error: "Invalid email" }), {
+      status: 400,
+    });
   }
 
-  // Store in KV leads
   const key = `lead:${Date.now()}:${crypto.randomUUID()}`;
   await env.LEADS.put(key, email);
 
-  // Datastar response
+  console.log(JSON.stringify({ event: "collect_email_stored", key }));
+
   return new Response(
-    `<div id="lead-collector" data-signals="submitted:true">
-      <p class="text-success">Success! Check your email for access instructions.</p>
-    </div>`,
+    `<p class="status status--active">Message received. Check your inbox for next steps.</p>`,
     {
-      headers: { "Content-Type": "text/plain" },
+      headers: { "Content-Type": "text/html" },
+    },
+  );
+}
+
+// Datastar v1's @get() action expects a Server-Sent Events response. We relay
+// the session + customer state through better-auth's own handler (via two
+// internal sub-Requests that forward the original cookie header), then
+// format the result as a `datastar-patch-signals` SSE event. The browser-side
+// @get('/api/auth/initial-state') in data-init consumes this and merges the
+// signal updates into the per-element signal store.
+async function handleInitialState(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const auth = createAuth(env as any, undefined, getBaseURL(request));
+  const forwardHeaders = new Headers(request.headers);
+
+  let user: unknown = null;
+  let customerState: unknown = null;
+
+  try {
+    const sessionReq = new Request(
+      new URL("/api/auth/get-session", request.url),
+      { headers: forwardHeaders },
+    );
+    const sessionResp = await auth.handler(sessionReq);
+    if (sessionResp.status === 200) {
+      const session = (await sessionResp.json()) as { user?: unknown };
+      user = session?.user ?? null;
     }
+  } catch (_err) {
+    // Leave user = null.
+  }
+
+  if (user) {
+    try {
+      const stateReq = new Request(
+        new URL("/api/auth/customer/state", request.url),
+        { headers: forwardHeaders },
+      );
+      const stateResp = await auth.handler(stateReq);
+      if (stateResp.status === 200) {
+        const stateJson = (await stateResp.json()) as { data?: unknown };
+        customerState = stateJson?.data ?? null;
+      }
+    } catch (_err) {
+      // Leave customerState = null.
+    }
+  }
+
+  // Flip loading/sessionChecked in the same SSE event so the "CHECKING
+  // SESSION…" indicator goes away and the gated sections render.
+  // Surface name / email / tier / subscriptionStatus / activeSubscriptionStatus
+  // as top-level signals (with safe defaults) so the page does not depend on
+  // better-auth's response shapes — if better-auth renames or moves a
+  // field, only this handler needs updating.
+  const u = user as { name?: unknown; email?: unknown; tier?: unknown; subscriptionStatus?: unknown } | null;
+  const cs = customerState as { activeSubscriptions?: { status?: unknown; product?: { name?: unknown } }[] } | null;
+  const userName = str(u?.name, "Not set");
+  const userEmail = str(u?.email, "");
+  const userTier = str(u?.tier, "free");
+  const userSubscriptionStatus = str(u?.subscriptionStatus, "none");
+  const activeSubscriptionStatus = str(cs?.activeSubscriptions?.[0]?.status, "none");
+  const activeSubscriptionPlanName = str(cs?.activeSubscriptions?.[0]?.product?.name, "");
+  const hasActiveSubscription = bool(cs?.activeSubscriptions?.length);
+
+  console.log(JSON.stringify({
+    event: "initial_state_served",
+    authenticated: Boolean(user),
+    tier: userTier,
+    subscriptionStatus: userSubscriptionStatus,
+    activeSubscription: hasActiveSubscription,
+  }));
+
+  const payload = JSON.stringify({
+    user,
+    userName,
+    userEmail,
+    userTier,
+    userSubscriptionStatus,
+    activeSubscriptionStatus,
+    activeSubscriptionPlanName,
+    hasActiveSubscription,
+    loading: false,
+    sessionChecked: true,
+  });
+  const sse = `event: datastar-patch-signals\ndata: signals ${payload}\n\n`;
+
+  return new Response(sse, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+    },
+  });
+}
+
+// Shared helper: reads the session cookie and returns the user object
+// (id, email, name, tier, subscriptionStatus) or null if not authenticated.
+// Used by handleIdentify and serveContent to avoid duplicating the
+// Better Auth sub-request plumbing.
+async function getSessionUser(
+  request: Request,
+  env: Env,
+): Promise<{ id: string; email: string; name: string; tier: string; subscriptionStatus: string; image: string | null } | null> {
+  const auth = createAuth(env as any, undefined, getBaseURL(request));
+  const forwardHeaders = new Headers(request.headers);
+
+  try {
+    const sessionReq = new Request(
+      new URL("/api/auth/get-session", request.url),
+      { headers: forwardHeaders },
+    );
+    const sessionResp = await auth.handler(sessionReq);
+    if (sessionResp.status !== 200) return null;
+    const session = (await sessionResp.json()) as {
+      user?: { id?: string; email?: string; name?: string; tier?: string; subscriptionStatus?: string; image?: string | null } | null;
+    };
+    const u = session?.user;
+    if (!u?.id) return null;
+    return {
+      id: u.id,
+      email: u.email ?? "",
+      name: u.name ?? "",
+      tier: u.tier ?? "free",
+      subscriptionStatus: u.subscriptionStatus ?? "none",
+      image: (u as any).image ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Returns the current user's id, email, name, and tier as JSON — or null if
+// not authenticated. Called by the shared PostHog identify script on every
+// page load so analytics are attributed to the correct user across all pages,
+// not just /account.
+async function handleIdentify(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const user = await getSessionUser(request, env);
+  if (!user) {
+    return new Response("null", {
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+    });
+  }
+  return new Response(
+    JSON.stringify({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      tier: user.tier,
+      image: user.image ?? null,
+    }),
+    { headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" } },
   );
 }

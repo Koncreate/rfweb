@@ -1,6 +1,6 @@
-# Sapling Subscription Platform
+# Rhodesian Front Subscription Platform
 
-Subscription platform using Sapling (islands), Datastar (hypermedia reactivity), Better Auth (auth), Polar (billing), deployed on Cloudflare Pages/Workers.
+Subscription platform using Sapling (islands), Datastar (hypermedia reactivity), Better Auth (auth), Polar (billing), deployed on Cloudflare Workers.
 
 ## Stack
 
@@ -11,18 +11,24 @@ Subscription platform using Sapling (islands), Datastar (hypermedia reactivity),
 | Payments | Polar | Subscription billing & customer management |
 | Database | Cloudflare D1 | SQLite database users/sessions |
 | Cache | Cloudflare KV | Session caching, secondary storage |
-| Storage | Cloudflare R2 | File uploads (optional) |
 | Compute | Cloudflare Workers | Serverless backend |
 
 ## Features
 
 - ✅ Email/password authentication
 - ✅ Google OAuth sign-in
-- ✅ Polar subscription checkout
+- ✅ Polar subscription checkout (Conscript/Knights/Command tiers)
 - ✅ Customer portal subscription management
 - ✅ Real-time subscription status checking
-- ✅ Waitlist email collection
-- ✅ File upload support (R2)
+- ✅ Waitlist email collection (landing page)
+
+## Pages
+
+| Route | Purpose |
+|-------|---------|
+| `/` | Landing page - game intro, features, email capture |
+| `/pricing` | Subscription plans with checkout buttons |
+| `/account` | Sign in/up, user profile, subscription status |
 
 ## Quick Start
 
@@ -35,17 +41,17 @@ npm install
 ### 2. Create Cloudflare Resources
 
 ```bash
-# D1 database for users
+# D1 database
 wrangler d1 create sapling-auth
 
 # KV for sessions
 wrangler kv:namespace create "KV"
 
-# R2 for file uploads (optional)
-wrangler r2 bucket put sapling-user-files
+# KV for leads
+wrangler kv:namespace create "LEADS"
 ```
 
-### 3. Configure Secrets
+### 3. Set Secrets
 
 ```bash
 wrangler secret put POLAR_ACCESS_TOKEN
@@ -54,55 +60,86 @@ wrangler secret put GOOGLE_CLIENT_ID
 wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-### 4. Update wrangler.toml
+### 4. Configure Google OAuth
 
-Add generated IDs to `wrangler.toml`:
+In Google Cloud Console:
+- **Redirect URI:** `https://your-domain.com/api/auth/callback/google`
+- **Return URL:** `https://your-domain.com/account`
 
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "sapling-auth"
-database_id = "<id-from-create>"
-
-[[kv_namespaces]]
-binding = "KV"
-id = "<id-from-create>"
-```
-
-### 5. Generate Schema
+### 5. Run Development Server
 
 ```bash
-npm run auth:generate
-# Generates src/db/auth.schema.ts
+npm run dev
 ```
 
 ### 6. Deploy
 
 ```bash
-wrangler deploy
+npm run deploy
 ```
 
-## Polar Configuration
+## Deployment with Smoke Test
 
-### Create Products
+For CI/CD or production deploys with a deploy-time smoke test, use [`just`](https://github.com/casey/just) — a Makefile alternative that's portable across local + any CI.
 
-In [Polar Dashboard](https://dashboard.polar.sh):
+```bash
+# Install just (macOS)
+brew install just
 
-| Slug | Price | Purpose |
-|------|-------|---------|
-| `conscript` | $5/mo | Entry tier |
-| `knights` | $10/mo | Mid tier |
-| `command` | $20/mo | Top tier |
+# Install just (Windows)
+choco install just
 
-### Configure Webhooks
+# Install just (Linux)
+cargo install just
+```
 
-- **Endpoint:** `https://your-domain.com/api/auth/polar/webhooks`
-- **Events:** `order.paid`, `subscription.active`, `subscription.canceled`
-- **Secret:** Copy to `POLAR_WEBHOOK_SECRET`
+### Available Recipes
 
-### Configure Google OAuth
+| Recipe | Purpose |
+|--------|---------|
+| `just` | List available recipes |
+| `just test` | Run the test suite |
+| `just dev` | Start the dev server |
+| `just deploy` | Deploy to Cloudflare + run the smoke test |
 
-- **Redirect URI:** `https://your-domain.com/api/auth/callback/google`
+### Deploy with Smoke Test
+
+```bash
+# Set the deployed URL (one-time)
+export WORKER_URL=https://rkv.my-subdomain.workers.dev
+
+# Or pass it at call time
+just deploy WORKER_URL=https://rkv.my-subdomain.workers.dev
+```
+
+The `deploy` recipe:
+1. Runs `wrangler deploy`
+2. Curls `/` on the deployed URL
+3. Fails the deploy if the response is not 200
+
+### CI Integration
+
+Any CI platform can wire the deploy in two steps:
+
+```bash
+# 1. Install just (see above for platform-specific commands)
+# 2. Run the deploy recipe
+just deploy WORKER_URL=$YOUR_DEPLOYED_URL
+```
+
+In GitHub Actions, add `cloudflare/wrangler-action@v3` to set the `CLOUDFLARE_API_TOKEN` secret, then call `just deploy` in a step.
+
+### Local Testing
+
+Test the smoke test recipe against the dev server without deploying:
+
+```bash
+# Start the dev server in one terminal
+just dev
+
+# Run the smoke test in another
+just _smoke http://localhost:8787
+```
 
 ## API Endpoints
 
@@ -123,54 +160,29 @@ In [Polar Dashboard](https://dashboard.polar.sh):
 
 ```
 src/
-├── auth/index.ts         # Better Auth config
+├── auth/index.ts         # Better Auth config with Polar plugin
 ├── db/
-│   ├── index.ts          # DB client
-│   └── schema.ts         # Extended schema
-├── lib/auth-client.ts    # Frontend client
-├── routes/
-│   ├── +page.html        # Landing
-│   ├── login/+page.html  # Sign in
-│   ├── signup/+page.html # Sign up
-│   └── premium/+page.html# Premium content
-└── workers/index.ts      # Worker entry
+│   └── auth.schema.ts    # Auth schema
+├── pages/
+│   ├── shared.ts         # CDN constants, header(), pageShell()
+│   ├── landing.ts        # Landing page (hero, benefits, waitlist)
+│   ├── pricing.ts        # Pricing page (plan cards, checkout)
+│   └── account.ts        # Account page (sign in/up, profile)
+├── scripts/
+│   ├── landing.ts        # Landing page client-side JS
+│   ├── pricing.ts        # Pricing page client-side JS
+│   └── account.ts        # Account page client-side JS
+├── styles/
+│   └── brand.ts          # Brand CSS overrides
+└── workers/index.ts      # Worker entry (routing + API handlers)
 ```
 
-## Frontend Usage
+## Environment Variables
 
-```javascript
-// Sign up
-await authClient.signUpEmail(email, password, name);
-
-// Sign in
-await authClient.signInEmail(email, password);
-await authClient.signInSocial('google');
-
-// Checkout
-await authClient.checkout({ slug: 'conscript' });
-
-// Check subscription
-const { data } = await authClient.getCustomerState();
-const isPremium = data?.activeSubscriptions?.length > 0;
-```
-
-## Documentation
-
-- [Quick Reference](./docs/quick-reference.md)
-- [Deployment Guide](./docs/deployment.md)
-- [Auth Configuration](./docs/auth.md)
-- [Polar Integration](./docs/polar.md)
-- [Migration Guide](./MIGRATION.md)
-
-## Development
-
-```bash
-# Dev server
-wrangler dev
-
-# Regenerate schema
-npm run auth:generate
-
-# Type check
-npx tsc --noEmit
-```
+| Variable | Description |
+|----------|-------------|
+| `SUCCESS_REDIRECT_URL` | Auth success redirect (set in wrangler.toml) |
+| `POLAR_ACCESS_TOKEN` | Polar API token |
+| `POLAR_WEBHOOK_SECRET` | Webhook verification |
+| `GOOGLE_CLIENT_ID` | Google OAuth client |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth secret |
