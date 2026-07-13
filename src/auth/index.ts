@@ -1,18 +1,18 @@
 import type { D1Database, IncomingRequestCfProperties } from "@cloudflare/workers-types";
+
 import { betterAuth } from "better-auth";
 import { withCloudflare } from "better-auth-cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { drizzle } from "drizzle-orm/d1";
-import { schema } from "../db/schema";
+import { schema } from "../db/auth.schema";
 import { polar, checkout, portal, webhooks } from "@polar-sh/better-auth";
 import { Polar } from "@polar-sh/sdk";
 
 function createAuth(
-  env?: { 
-    DB: D1Database; 
-    KV: KVNamespace; 
-    R2_BUCKET: R2Bucket; 
-    POLAR_ACCESS_TOKEN?: string; 
+  env?: {
+    DB: D1Database;
+    KV: KVNamespace;
+    POLAR_ACCESS_TOKEN?: string;
     POLAR_WEBHOOK_SECRET?: string;
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
@@ -43,16 +43,6 @@ function createAuth(
           },
         },
         kv: env?.KV,
-        r2: env?.R2_BUCKET
-          ? {
-              bucket: env.R2_BUCKET,
-              maxFileSize: 10 * 1024 * 1024,
-              allowedTypes: [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".doc", ".docx"],
-              additionalFields: {
-                description: { type: "string", required: false },
-              },
-            }
-          : undefined,
       },
       {
         database: drizzleAdapter(db, {
@@ -85,7 +75,6 @@ function createAuth(
             deleteUser: {
               enabled: true,
               afterDelete: async (user) => {
-                // Sync customer deletion with Polar
                 if (polarClient) {
                   await polarClient.customers.deleteExternal({ externalId: user.id });
                 }

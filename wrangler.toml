@@ -1,6 +1,7 @@
-name = "sapling-subscription-platform"
-pages_build_output_dir = "./"
+name = "rkv"
+main = "src/workers/index.ts"
 compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 SUCCESS_REDIRECT_URL = "https://your-domain.com/premium"
@@ -14,16 +15,12 @@ SUCCESS_REDIRECT_URL = "https://your-domain.com/premium"
 [[d1_databases]]
 binding = "DB"
 database_name = "sapling-auth"
-database_id = "your_d1_database_id"
+database_id = "5b8db4e9-db3e-4437-948b-0bcdf166d6a2"
 
 [[kv_namespaces]]
 binding = "KV"
-id = "your_kv_namespace_id_here"
-
-[[r2_buckets]]
-binding = "R2_BUCKET"
-bucket_name = "sapling-user-files"
+id = "b9fb96ad3c554f74b807b1dbb3051c95"
 
 [[kv_namespaces]]
 binding = "LEADS"
-id = "your_leads_kv_id_here"
+id = "33f5ded23f5e4b7f875bba2d3472c2da"

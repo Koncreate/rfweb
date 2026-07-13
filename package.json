@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "auth:generate": "npx @better-auth/cli generate",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
@@ -21,6 +22,7 @@
     "@cloudflare/workers-types": "^4.20250609.0",
     "wrangler": "^4.0.0",
     "typescript": "^5.0.0",
-    "drizzle-kit": "^0.31.0"
+    "drizzle-kit": "^0.31.0",
+    "@better-auth/cli": "latest"
   }
 }
