@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Content</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.2/bundles/datastar.js"></script>
+</head>
+<body class="in-page">
+  <sapling-island loading="eager">
+    <template>
+      <div data-signals="{user: null, customerState: null, loading:true, sessionChecked:false}">
+        
+        <!-- Loading state -->
+        <div data-show="$loading && !$sessionChecked" class="center-content min-page">
+          <p>Loading...</p>
+        </div>
+
+        <!-- Sign-in prompt - user not authenticated -->
+        <div data-show="$sessionChecked && !$user">
+          <div class="card p-8 stack-gap text-center center-content min-page">
+            <h1 class="text-step-2 font-bold">Premium Access Required</h1>
+            <p class="text-step--1 color-text-low">Sign in to access premium content.</p>
+            <a href="/login" class="button button--primary">Sign In</a>
+          </div>
+        </div>
+
+        <!-- Premium content - for paying users -->
+        <div data-show="$customerState && $customerState.activeSubscriptions?.length > 0">
+          <div class="in-page px-4 py-8 stack-gap--m">
+            <h1 class="text-step-3 font-bold">Premium Content</h1>
+
+            <div class="card p-8 stack-gap">
+              <h2 class="text-step-1 font-semibold">Game Launcher Download</h2>
+              <p class="color-text-low">Download your game launcher below.</p>
+              <a href="https://your-cdn.com/game-launcher.exe" class="button button--primary" download>
+                Download Launcher
+              </a>
+            </div>
+
+            <div class="mt-4">
+              <button data-on-click="openPortal" class="button button--secondary">
+                Manage Subscription
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paywall - for free/non-premium users -->
+        <div data-show="$user && (!$customerState || $customerState.activeSubscriptions?.length === 0) && $sessionChecked">
+          <div class="stack-center stack-gap--m min-page">
+            <div class="card p-8 stack-gap text-center">
+              <h1 class="text-step-2 font-bold">Upgrade to Premium</h1>
+              <p class="color-text-low mb-4">Choose your plan to unlock exclusive content.</p>
+
+              <div class="stack-gap--s">
+                <button data-on-click="checkout('conscript')" class="button button--primary w-100%">
+                  Conscript - $5/mo
+                </button>
+                <button data-on-click="checkout('knights')" class="button button--primary w-100%">
+                  Knights - $10/mo
+                </button>
+                <button data-on-click="checkout('command')" class="button button--primary w-100%">
+                  Command - $20/mo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </sapling-island>
+
+  <script type="module">
+    // Better Auth client with Polar checkout
+    const authClient = {
+      baseURL: window.location.origin,
+      
+      async getSession() {
+        const resp = await fetch(`${this.baseURL}/api/auth/get-session`, {
+          method: 'GET',
+          credentials: 'include'
+        });
+        return resp.json();
+      },
+      
+      async getCustomerState() {
+        const resp = await fetch(`${this.baseURL}/api/auth/customer/state`, {
+          method: 'GET',
+          credentials: 'include'
+        });
+        return resp.json();
+      },
+      
+      async checkout(options) {
+        const resp = await fetch(`${this.baseURL}/api/auth/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(options)
+        });
+        const data = await resp.json();
+        if (data.url) {
+          window.location.href = data.url;
+        }
+        return data;
+      },
+      
+      async openPortal() {
+        const resp = await fetch(`${this.baseURL}/api/auth/customer/portal`, {
+          method: 'GET',
+          credentials: 'include'
+        });
+        const data = await resp.json();
+        if (data.url) {
+          window.location.href = data.url;
+        }
+        return data;
+      },
+      
+      async signOut() {
+        const resp = await fetch(`${this.baseURL}/api/auth/sign-out`, {
+          method: 'POST',
+          credentials: 'include'
+        });
+        return resp.json();
+      }
+    };
+
+    // Check session on load
+    (async () => {
+      try {
+        const session = await authClient.getSession();
+        $sessionChecked = true;
+        $loading = false;
+        
+        if (session?.user) {
+          $user = session.user;
+          // Get customer state to check subscription
+          const stateResp = await authClient.getCustomerState();
+          if (stateResp?.data) {
+            $customerState = stateResp.data;
+          }
+        } else {
+          $user = null;
+        }
+      } catch (err) {
+        $sessionChecked = true;
+        $loading = false;
+        $user = null;
+      }
+    })();
+
+    // Polar checkout with slug
+    $checkout = async (slug) => {
+      await authClient.checkout({ slug });
+    };
+
+    // Open customer portal
+    $openPortal = async () => {
+      await authClient.openPortal();
+    };
+  </script>
+</body>
+</html>

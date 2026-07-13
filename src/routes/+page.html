@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join Waitlist</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.2/bundles/datastar.js"></script>
+</head>
+<body class="stack-center in-page min-page">
+  <sapling-island loading="visible">
+    <template>
+      <div id="lead-collector" class="card p-8 stack-gap" data-signals="email:'' submitted:false">
+        <h1 class="text-step-3 font-bold">Join the Waitlist</h1>
+        <p class="text-step--1 color-text-low">Get early access to our premium platform.</p>
+
+        <div data-show="submitted">
+          <p class="text-success-6 font-medium">Success! Check your email for access instructions.</p>
+        </div>
+
+        <div data-show="!submitted">
+          <form data-on-submit="@post('/api/collect-email')" data-target="#lead-collector" data-swap="innerHTML">
+            <input
+              type="email"
+              name="email"
+              placeholder="you@example.com"
+              data-bind="email"
+              class="input w-100%"
+              required
+            />
+            <button
+              type="submit"
+              data-attr-disabled="!$email || !$email.includes('@')"
+              class="button button--primary w-100%"
+            >
+              Get Early Access
+            </button>
+          </form>
+        </div>
+      </div>
+    </template>
+  </sapling-island>
+</body>
+</html>

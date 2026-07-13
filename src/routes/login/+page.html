@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/sapling-island@0.2.2"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.2/bundles/datastar.js"></script>
+</head>
+<body class="stack-center in-page min-page">
+  <sapling-island loading="eager">
+    <template>
+      <div class="card p-8 stack-gap">
+        <h1 class="text-step-3 font-bold">Welcome Back</h1>
+        
+        <div data-signals="{email:'', password:'', loading:false, error:'', provider:'email'}">
+          
+          <!-- Tab toggle -->
+          <div class="flex gap-2 mb-4">
+            <button data-on-click="$provider='email'; $error=''" class="button" data-attr-class="$provider === 'email' ? 'button--primary' : 'button--secondary'">Email</button>
+            <button data-on-click="$provider='google'; $error=''" class="button" data-attr-class="$provider === 'google' ? 'button--primary' : 'button--secondary'">Google</button>
+          </div>
+
+          <!-- Email/Password Form -->
+          <div data-show="$provider === 'email'">
+            <form data-on-submit="signInWithEmail" class="stack-gap">
+              <input
+                type="email"
+                name="email"
+                placeholder="you@example.com"
+                data-bind="email"
+                class="input w-100%"
+                required
+              />
+              <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                data-bind="password"
+                class="input w-100%"
+                required
+              />
+              <button
+                type="submit"
+                data-attr-disabled="$loading"
+                class="button button--primary w-100%"
+              >
+                <span data-show="!$loading">Sign In</span>
+                <span data-show="$loading">Signing in...</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Google OAuth Button -->
+          <div data-show="$provider === 'google'">
+            <button data-on-click="signInWithGoogle" class="button button--primary w-100%">
+              Sign in with Google
+            </button>
+          </div>
+
+          <div data-show="$error" class="text-error p-2">
+            {{$error}}
+          </div>
+        </div>
+      </div>
+    </template>
+  </sapling-island>
+
+  <script type="module">
+    // Better Auth client for OAuth + email
+    const authClient = {
+      baseURL: window.location.origin,
+      
+      async signInEmail(email, password) {
+        const resp = await fetch(`${this.baseURL}/api/auth/sign-in/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        return resp.json();
+      },
+      
+      async signInSocial(provider) {
+        const resp = await fetch(`${this.baseURL}/api/auth/sign-in/social`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider })
+        });
+        const data = await resp.json();
+        if (data.url) window.location.href = data.url;
+        return data;
+      },
+      
+      async getSession() {
+        const resp = await fetch(`${this.baseURL}/api/auth/get-session`, {
+          method: 'GET',
+          credentials: 'include'
+        });
+        return resp.json();
+      }
+    };
+
+    // Sign in with email
+    $signInWithEmail = async (e) => {
+      e.preventDefault();
+      $loading = true;
+      $error = '';
+      
+      const result = await authClient.signInEmail($email, $password);
+      
+      if (result.error) {
+        $error = result.error.message || 'Sign in failed';
+        $loading = false;
+      } else {
+        window.location.href = '/premium';
+      }
+    };
+
+    // Sign in with Google
+    $signInWithGoogle = async () => {
+      $loading = true;
+      $error = '';
+      await authClient.signInSocial('google');
+    };
+  </script>
+</body>
+</html>
