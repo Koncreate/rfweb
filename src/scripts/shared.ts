@@ -1,4 +1,14 @@
 export const sharedScript = `
+  // ---------------------------------------------------------------------
+  // Reveal-on-scroll gate
+  // ---------------------------------------------------------------------
+  // Set <html class="js-reveal"> so the .reveal transition rule in
+  // brand.css takes effect. The selector is gated on .js-reveal so the
+  // page degrades gracefully when JS is disabled or blocked: content stays
+  // visible without the class. shared.ts runs synchronously inside <body>
+  // before <main> paints, so this avoids FOUC on slower connections.
+  document.documentElement.classList.add('js-reveal');
+
   // Header auth + PostHog identify — single fetch, shared result.
   (async () => {
     let user = null;
@@ -93,5 +103,117 @@ export const sharedScript = `
     signOutBtn.addEventListener('click', () => {
       window.location.href = '/api/auth/sign-out';
     });
+  }
+
+  // -------------------------------------------------------------------
+  // Unified auth client + Lemon Squeezy event hooks + window globals
+  // -------------------------------------------------------------------
+  // Loaded on every page (via pageShell). Pages may add their own globals
+  // on top (e.g. landing.js adds \`donate\` plus a Turnstile-gated
+  // \`collectEmail\` form handler that calls into authClient.collectEmail).
+  // Bare assignments below go to \`window\` so plan buttons (on / or
+  // /pricing) resolve correctly: data-on:click="checkout('conscript')".
+
+  authClient = {
+    baseURL: window.location.origin,
+    async collectEmail(email) {
+      const resp = await fetch(this.baseURL + '/api/collect-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      return resp.text();
+    },
+    async checkout(slug, amount) {
+      const body = { slug };
+      if (amount) body.amount = amount;
+      const resp = await fetch(this.baseURL + '/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body)
+      });
+      return resp.json();
+    },
+    async openPortal() {
+      const resp = await fetch(this.baseURL + '/api/portal', {
+        method: 'GET',
+        credentials: 'include'
+      });
+      return resp.json();
+    }
+  };
+
+  // Lemon.js success handler — single registration shared by /pricing and
+  // /. The LS webhook is the source of truth for state updates; this is
+  // purely UX (jump the user to /account immediately after a successful
+  // checkout rather than leaving them on the overlay while the webhook
+  // round-trip completes).
+  if (typeof LemonSqueezy !== 'undefined') {
+    let lastSuccessStamp = 0;
+    window.addEventListener('lemonSqueezy:checkout:success', (e) => {
+      const now = Date.now();
+      if (now - lastSuccessStamp < 1000) return;
+      lastSuccessStamp = now;
+      if (typeof posthog !== 'undefined') {
+        posthog.capture('lemon_checkout_success', (e && e.detail) || {});
+      }
+      window.location.href = '/account?checkout=success';
+    });
+  }
+
+  // Window globals for plan-card buttons (data-on:click="checkout('xxx')")
+  // and the "Manage subscription" button (data-on:click="openPortal").
+  checkout = async (plan) => {
+    if (typeof posthog !== 'undefined') posthog.capture('checkout_clicked', { plan });
+    const data = await authClient.checkout(plan);
+    if (data && data.url) {
+      if (typeof LemonSqueezy !== 'undefined' && LemonSqueezy.Url) {
+        LemonSqueezy.Url.Open(data.url);
+      } else {
+        window.location.href = data.url;
+      }
+    } else {
+      window.location.href = '/account?return=' + encodeURIComponent(window.location.pathname);
+    }
+  };
+
+  openPortal = async () => {
+    if (typeof posthog !== 'undefined') posthog.capture('portal_opened');
+    const data = await authClient.openPortal();
+    if (data && data.url) {
+      if (typeof LemonSqueezy !== 'undefined' && LemonSqueezy.Url) {
+        LemonSqueezy.Url.Open(data.url);
+      } else {
+        window.location.href = data.url;
+      }
+    }
+  };
+
+  // ---------------------------------------------------------------------
+  // Scroll-reveal — page-wide IntersectionObserver
+  // ---------------------------------------------------------------------
+  // Every element with class="reveal" fades-and-slides-up the first time
+  // it intersects the viewport. Used by / (comprehensive plan: §2-§6 +
+  // footer) and /pricing (current subscription island + plans grid). The
+  // .reveal selector hides content initially via .js-reveal .reveal in
+  // brand.css; we add .is-revealed when IO fires isIntersecting. One-shot
+  // (.unobserve after first hit) so scroll-back never re-animates.
+  // rootMargin shrinks the bottom of the viewport by 10% so reveal feels
+  // intentional rather than twitchy at the edge.
+  if (typeof IntersectionObserver !== 'undefined') {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
+    document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+  } else {
+    // Old browser without IntersectionObserver — show all reveals
+    // immediately so users still see content.
+    document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-revealed'));
   }
 `;

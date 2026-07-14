@@ -129,6 +129,30 @@ export const brandCSS = `
   /* ---------------------------------------------------------------------
      Hero
      --------------------------------------------------------------------- */
+  /* The landing hero takes the entire viewport height (minus the page
+     header ~4rem). On mobile, 100dvh accounts for the dynamic URL bar
+     collapsing so the Swiper doesn't overflow the viewport. */
+  .hero--fullscreen {
+    min-height: calc(100dvh - 4rem);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+  .hero--fullscreen .hero-swiper { flex: 1 1 0; min-height: 0; }
+  .hero--fullscreen .hero-slide {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .hero--fullscreen .cta { justify-content: center; }
+
+  /* The fullscreen hero sits at the top of .center-page. Vertical padding
+     stays normal so §2-§6 have breathing room; the hero itself grows to
+     fill 100dvh - 4rem via min-height. We don't zero the center-page
+     padding because the <dialog> elements for waitlist + donate are also
+     children of .center-page, which makes any :first-child:last-child
+     guard infeasible. */
+
   .hero { padding-block: clamp(3rem, 8vh, 5rem); }
   .hero h1 {
     font-size: clamp(2rem, 4.2vw, 3.5rem); /* clamp max ≤ 6rem enforced */
@@ -160,6 +184,61 @@ export const brandCSS = `
     align-items: center;
   }
   .hero .cta a { color: var(--ink-faint); text-decoration: none; }
+  .hero .cta-secondary {
+    display: flex;
+    gap: var(--vs-m, 1rem);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-start: var(--pad-xs, 0.25rem);
+  }
+  .cta-link {
+    background: transparent;
+    border: 0;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.3em;
+    padding: var(--pad-xs, 0.25rem) 0;
+  }
+  .cta-link:hover,
+  .cta-link:focus-visible {
+    color: var(--color-rust);
+    text-decoration-color: var(--color-rust);
+  }
+
+  /* Donate modal — preset chips + custom amount input */
+  .donate-chips {
+    display: inline-flex;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1px;
+  }
+  .donate-chip {
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: 0;
+    padding: var(--pad-xs, 0.25rem) var(--pad-m, 0.75rem);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: var(--fw-medium, 500);
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .donate-chip:hover,
+  .donate-chip:focus-visible {
+    color: var(--ink);
+  }
+  .donate-chip.is-selected {
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--color-rust);
+  }
 
   /* ---------------------------------------------------------------------
      Lead form (email collector)
@@ -195,6 +274,16 @@ export const brandCSS = `
     color: var(--ink-soft);
     max-inline-size: 60ch;
     text-wrap: pretty;
+  }
+
+  /* When a section starts with .label-kicker, swallow the h2's natural 2rem
+     top margin — the kicker and the heading should read as one block, not as
+     a heading with a 2rem gap above it. */
+  .label-kicker + h2,
+  .label-kicker + h2 + dl,
+  .label-kicker + h2 + .perk-cards,
+  .label-kicker + h2 + .field-ops-grid {
+    margin-block-start: var(--vs-s, 0.5rem);
   }
 
   /* ---------------------------------------------------------------------
@@ -362,6 +451,160 @@ export const brandCSS = `
     border-block-start: 1px solid var(--rule);
     margin-block: var(--vs-l, 2rem);
   }
+
+  /* ---------------------------------------------------------------------
+     §3 Perks grid — subscriber perks (6 cards)
+     ---------------------------------------------------------------------
+     Symmetric 3×2 grid that drops to 2 then 1 on narrow viewports.
+     Same border/surface rhythm as .plan (no shadow, 1px border). */
+  .perk-cards {
+    display: grid;
+    gap: var(--vs-m, 1rem);
+    /* 19rem minimum → 3 columns at the 58rem max-w, 2 at <38rem, 1 at <19rem.
+       Yields a clean 3×2 / 2×3 / 1×6 fallback for the 6 perk cards. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    align-items: start;
+  }
+  .perk-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-card, 6px);
+    padding: var(--vs-m, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pad-xs, 0.25rem);
+    min-inline-size: 0;
+  }
+  .perk-card h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: var(--fw-semibold, 600);
+  }
+  .perk-card p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .perk-tag {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1px 6px;
+    margin-block-end: 2px;
+  }
+
+  /* §2 / §5 mono kicker — borderless chip variant for in-list groupings
+     (vertical ruled list of game-pitch promises, panel cards). Same
+     mono / uppercase / letter-spacing as .perk-tag but no 1px border so
+     it doesn't visually compete with the existing border-block-start
+     rules between §2 items. Inline-block on its own (no align-self)
+     because the parent (dl.benefits > div, field-ops-panel) is either
+     block or has align-items: stretch. */
+  .benefit-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    margin-block-end: 2px;
+  }
+
+  /* ---------------------------------------------------------------------
+     §5 Field ops — waitlist + donate panels
+     ---------------------------------------------------------------------
+     Two side-by-side panels. Buttons below re-open the same dialogs the
+     hero CTAs open (single source of dialog markup). */
+  .field-ops-grid {
+    display: grid;
+    gap: var(--vs-m, 1rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+  }
+  .field-ops-panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-card, 6px);
+    padding: var(--vs-m, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--vs-s, 0.5rem);
+    min-inline-size: 0;
+  }
+  .field-ops-panel h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: var(--fw-semibold, 600);
+  }
+  .field-ops-panel p {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+  .field-ops-panel .cta-link {
+    margin-block-start: var(--pad-xs, 0.25rem);
+    align-self: flex-start;
+  }
+
+  /* Decorative chip strip — used by the donate panel as a pure preview of
+     preset amounts. aria-hidden because the donation modal exposes the
+     same presets in a clickable form. */
+  .chips-mini {
+    display: inline-flex;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1px;
+    align-self: flex-start;
+    margin-block: var(--pad-xs, 0.25rem) 0;
+  }
+  .chips-mini .donate-chip {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 2px var(--pad-s, 0.5rem);
+    background: var(--bg);
+    color: var(--ink-soft);
+    border-radius: 2px;
+    user-select: none;
+  }
+  .chips-mini .donate-chip.is-selected {
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--color-rust);
+  }
+
+  /* ---------------------------------------------------------------------
+     §6 Footer
+     --------------------------------------------------------------------- */
+  .site-footer {
+    margin-block-start: var(--vs-l, 2rem);
+    padding-block-start: var(--vs-m, 1rem);
+    border-block-start: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--vs-s, 0.5rem);
+  }
+  .site-footer p { margin: 0; font-size: 0.8125rem; }
+  .site-footer nav { display: flex; gap: var(--vs-m, 1rem); }
+  .site-footer nav a {
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+  .site-footer nav a:hover,
+  .site-footer nav a:focus-visible { color: var(--ink); }
 
   /* ---------------------------------------------------------------------
      Status chip (success / error / etc.)
@@ -615,7 +858,23 @@ export const brandCSS = `
     .hero .cta { animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
     .hero p { animation-delay: 60ms; }
     .hero .cta { animation-delay: 120ms; }
-    section { animation: rise 600ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    /* Reveal-on-scroll for §2-§6. The .reveal class hides its elements
+       (opacity 0 + small downward translate) until the IntersectionObserver
+       in landingScript adds .is-revealed as they enter the viewport.
+       Gating on .js-reveal keeps content visible when JS is disabled or
+       blocked. Transitions (not animations) let us flip state by adding a
+       class — no re-running keyframes when the user scrolls back. */
+    .js-reveal .reveal {
+      opacity: 0;
+      translate: 0 0.5rem;
+      transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+                  translate 600ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .js-reveal .reveal.is-revealed {
+      opacity: 1;
+      translate: 0;
+    }
     @keyframes rise {
       from { opacity: 0; translate: 0 0.5rem; }
       to   { opacity: 1; translate: 0; }

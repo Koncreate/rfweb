@@ -3,17 +3,18 @@
 # Usage:
 #   just                          # list available recipes
 #   just test                     # run the test suite
-#   just dev                      # start the dev server
-#   just deploy                   # deploy + smoke test (uses $WORKER_URL)
+#   just build                    # bundle static site into public/
+#   just dev                      # start the Pages dev server
+#   just deploy                   # build + deploy to Pages + smoke test
 #   just _smoke URL               # run a smoke test against any URL (private)
 #
-# Set WORKER_URL to your deployed worker URL before running `just deploy`.
+# Set DEPLOYED_URL to your Pages URL before running `just deploy`.
 # In CI, inject it as a secret/env var. For local testing, the dev server
 # is at http://localhost:8787.
 
-# Worker URL — set via env var or override at call site.
-# Example: `just deploy WORKER_URL=https://rkv.my-subdomain.workers.dev`
-url := env_var_or_default("WORKER_URL", "https://rkv.workers.dev")
+# Deployed URL — set via env var or override at call site.
+# Example: `just deploy DEPLOYED_URL=https://rkv.pages.dev`
+url := env_var_or_default("DEPLOYED_URL", "https://rkv.pages.dev")
 
 # Default: list available recipes
 default:
@@ -23,14 +24,21 @@ default:
 test:
     bun test
 
-# Start the dev server (wrangler dev with hot reload)
-dev:
-    wrangler dev
+# Bundle the static site into public/ (no Cloudflare call)
+build:
+    bun run scripts/build.ts
 
-# Deploy to Cloudflare and verify the Worker is alive with a simple smoke test.
-# The smoke test curls the landing page and checks for HTTP 200.
+# Start the Pages dev server — `wrangler pages dev` runs Functions locally
+# so /api/auth/* and the LS webhook route are reachable alongside the static
+# HTML/CSS/JS from public/.
+dev:
+    wrangler pages dev public/
+
+# Build static site, deploy to Cloudflare Pages, then smoke-test.
+# Runs `wrangler pages deploy public/ --project-name rkv --branch main`.
 deploy:
-    wrangler deploy
+    bun run scripts/build.ts
+    wrangler pages deploy public/ --project-name rkv --branch main
     @just _smoke "{{url}}"
 
 # Private: smoke test — curls the landing page and exits 0 on 200, 1 otherwise.
@@ -47,4 +55,4 @@ _smoke url:
         echo "==> FAIL: smoke test returned HTTP $STATUS"
         exit 1
     fi
-    echo "==> PASS: Worker is alive"
+    echo "==> PASS: site is alive"

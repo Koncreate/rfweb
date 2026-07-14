@@ -12,6 +12,9 @@ export const users = sqliteTable("users", {
   stripeCustomerId: text("stripe_customer_id"),
   tier: text("tier").default("free"),
   subscriptionStatus: text("subscription_status").default("none"),
+  lsCustomerId: text("ls_customer_id"),
+  lsSubscriptionId: text("ls_subscription_id"),
+  planName: text("plan_name"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),

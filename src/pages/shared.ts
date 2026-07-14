@@ -13,6 +13,8 @@ export const DATASAR_CDN =
   "https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js";
 export const SAPLING_CDN =
   "https://cdn.jsdelivr.net/npm/sapling-island@0.2.2";
+export const LEMON_JS_CDN =
+  "https://app.lemonsqueezy.com/js/lemon.js";
 
 // ---------------------------------------------------------------------------
 // Page assembly helpers
@@ -85,6 +87,7 @@ ${opts.body}
 <script src="/shared.js"></script>
 <script type="module" src="${SAPLING_CDN}"></script>
 <script type="module" src="${DATASAR_CDN}"></script>
+<script src="${LEMON_JS_CDN}" defer></script>
 ${opts.scripts}
 </body>
 </html>`;

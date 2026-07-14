@@ -1,6 +1,6 @@
 # Rhodesian Front Subscription Platform
 
-Subscription platform using Sapling (islands), Datastar (hypermedia reactivity), Better Auth (auth), Polar (billing), deployed on Cloudflare Workers.
+Subscription platform using Sapling (islands), Datastar (hypermedia reactivity), Better Auth (auth), Polar (billing), deployed on Cloudflare Pages.
 
 ## Stack
 
@@ -11,7 +11,7 @@ Subscription platform using Sapling (islands), Datastar (hypermedia reactivity),
 | Payments | Polar | Subscription billing & customer management |
 | Database | Cloudflare D1 | SQLite database users/sessions |
 | Cache | Cloudflare KV | Session caching, secondary storage |
-| Compute | Cloudflare Workers | Serverless backend |
+| Compute | Cloudflare Pages | Serverless platform with Functions |
 
 ## Features
 

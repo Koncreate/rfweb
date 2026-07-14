@@ -1,30 +1,27 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rkv",
-  "main": "src/workers/index.ts",
+  "pages_build_output_dir": "public",
   "compatibility_date": "2026-07-13",
   "compatibility_flags": ["nodejs_compat"],
 
-  "assets": {
-    "directory": "./public"
-  },
-
-  "observability": {
-    "enabled": true,
-    "logs": { "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
-  },
-
   "vars": {
-    "SUCCESS_REDIRECT_URL": "https://rkv.cptkong1.workers.dev/account"
+    "SUCCESS_REDIRECT_URL": "https://776e7ca1.rkv.pages.dev/account",
+    // LEMON_STORE_ID — your Lemon Squeezy store ID. Numeric identifier from
+    // the LS dashboard (shown with a `#` prefix in the UI). Without this,
+    // /api/checkout 500s.
+    "LEMON_STORE_ID": "431026",
+    // LEMON_VARIANTS — JSON map of pricing-page slug → Lemon Squeezy variant ID.
+    // Annual plans left unmapped until you add the missing variants in LS.
+    "LEMON_VARIANTS": "{\"conscript\":\"1219053\",\"knight\":\"1219055\",\"command\":\"1219058\",\"annual-knight\":\"\",\"annual-command\":\"\",\"donate\":\"1219052\"}"
   },
 
-  // Secrets — all 5 set via wrangler secret put
-  // POLAR_ACCESS_TOKEN          ✅
-  // POLAR_WEBHOOK_SECRET        ✅
-  // GOOGLE_CLIENT_ID            ✅
-  // GOOGLE_CLIENT_SECRET        ✅
-  // POSTHOG_PROJECT_API_KEY     ✅
+  // Secrets — all 5 set via `wrangler pages secret put`
+  // LEMON_SQUEEZY_API_KEY         (set)
+  // LEMON_SQUEEZY_WEBHOOK_SECRET  (set)
+  // GOOGLE_CLIENT_ID              (set)
+  // GOOGLE_CLIENT_SECRET          (set)
+  // POSTHOG_PROJECT_API_KEY       (set)
 
   "d1_databases": [
     {

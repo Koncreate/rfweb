@@ -53,9 +53,15 @@ export const accountScript = `
       return resp.json();
     },
     async openPortal() {
-      const resp = await fetch(this.baseURL + '/api/auth/customer/portal', { method: 'GET', credentials: 'include' });
+      const resp = await fetch(this.baseURL + '/api/portal', { method: 'GET', credentials: 'include' });
       const data = await resp.json();
-      if (data.url) window.location.href = data.url;
+      if (data.url) {
+        if (typeof LemonSqueezy !== 'undefined' && LemonSqueezy.Url) {
+          LemonSqueezy.Url.Open(data.url);
+        } else {
+          window.location.href = data.url;
+        }
+      }
       return data;
     }
   };
