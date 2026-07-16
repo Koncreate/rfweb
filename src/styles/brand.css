@@ -41,11 +41,28 @@
        doing so would flatten pill buttons and inputs. The card radius is
        scoped to .plan below via direct border-radius declarations. */
 
+    /* A11y focus indicators */
+    --focus-ring: 0 0 0 2px oklch(0.55 0.16 50 / 0.15);
+    --focus-outline: 2px solid var(--color-rust);
+    --focus-outline-offset: 2px;
+
   }
 }
 
 @layer overrides {
   html, body { background: var(--bg); color: var(--ink); }
+
+  /* Global focus-visible indicator for keyboard users. The
+     :focus:not(:focus-visible) rule suppresses the native outline on
+     mouse clicks while keeping it for Tab-key navigation, relying on the
+     browser's heuristics for :focus-visible. */
+  :focus-visible {
+    outline: var(--focus-outline, 2px solid Highlight);
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
   /* body: flex column anchored to the full viewport height. This lets
      .page-shell flex-grow into any remaining space so the footer (when
      present, e.g. on landing) pins to the bottom of the viewport on
@@ -126,7 +143,8 @@
   /* ---------------------------------------------------------------------
      Page header / primary nav
      --------------------------------------------------------------------- */
-  .page-header {
+  .page-header,
+  .forum-header {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -134,21 +152,27 @@
     border-block-end: 1px solid var(--rule);
     background: var(--surface);
   }
-  .page-header .brand {
+  .page-header .brand,
+  .forum-header .brand {
     font-weight: var(--fw-semibold, 600);
     text-decoration: none;
     color: var(--ink);
     letter-spacing: 0.02em;
   }
-  .page-header nav { display: flex; gap: var(--vs-m, 1rem); }
-  .page-header nav a {
+  .page-header nav,
+  .forum-header nav { display: flex; gap: var(--vs-m, 1rem); }
+  .page-header nav a,
+  .forum-header nav a {
     color: var(--ink-soft);
     text-decoration: none;
     font-size: 0.9375rem;
   }
   .page-header nav a:hover,
-  .page-header nav a:focus-visible { color: var(--ink); }
-  .page-header nav a[aria-current="page"] {
+  .forum-header nav a:hover,
+  .page-header nav a:focus-visible,
+  .forum-header nav a:focus-visible { color: var(--ink); }
+  .page-header nav a[aria-current="page"],
+  .forum-header nav a[aria-current="page"] {
     color: var(--color-rust);
   }
 

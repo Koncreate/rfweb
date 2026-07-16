@@ -26,7 +26,7 @@
 
 <section aria-labelledby="threads-h">
   <h2 id="threads-h">Threads</h2>
-  <div id="thread-list"
+  <div id="thread-list" aria-live="polite"
        data-init="@get('/api/fragments/threads?forum=')">
     <p class="loading">Loading threads...</p>
   </div>

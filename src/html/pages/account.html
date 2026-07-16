@@ -30,12 +30,10 @@
         <div id="panel-email" role="tabpanel" aria-labelledby="tab-email"
              data-show="$authTab == 'email'">
           <form data-on:submit="signInWithEmail" class="stack">
-            <label>Email
-              <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
-            </label>
-            <label>Password
-              <input type="password" name="password" placeholder="Password" required minlength="8" autocomplete="current-password">
-            </label>
+            <label for="signin-email">Email</label>
+              <input type="email" id="signin-email" name="email" placeholder="you@example.com" required autocomplete="email">
+            <label for="signin-password">Password</label>
+              <input type="password" id="signin-password" name="password" placeholder="Password" required minlength="8" autocomplete="current-password">
             <button type="submit">Sign in</button>
             <p id="auth-error-email" class="status status--error" role="alert" hidden></p>
           </form>
@@ -49,15 +47,12 @@
         <div id="panel-signup" role="tabpanel" aria-labelledby="tab-signup"
              data-show="$authTab == 'signup'" style="display:none">
           <form data-on:submit="signUp" class="stack">
-            <label>Name
-              <input type="text" name="name" placeholder="Your name" required minlength="2" autocomplete="name">
-            </label>
-            <label>Email
-              <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
-            </label>
-            <label>Password
-              <input type="password" name="password" placeholder="Password" required minlength="8" autocomplete="new-password">
-            </label>
+            <label for="signup-name">Name</label>
+              <input type="text" id="signup-name" name="name" placeholder="Your name" required minlength="2" autocomplete="name">
+            <label for="signup-email">Email</label>
+              <input type="email" id="signup-email" name="email" placeholder="you@example.com" required autocomplete="email">
+            <label for="signup-password">Password</label>
+              <input type="password" id="signup-password" name="password" placeholder="Password" required minlength="8" autocomplete="new-password">
             <button type="submit">Create account</button>
             <p id="auth-error-signup" class="status status--error" role="alert" hidden></p>
           </form>

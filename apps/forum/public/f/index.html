@@ -6,6 +6,7 @@
   <title>Forum</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@drop-in/graffiti@4.30.0/dist/minimal.css">
   <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/forum.css">
   
 </head>
 <body>
@@ -19,8 +20,8 @@
   </nav>
 </header>
 
-<a href="#main" class="skip">Skip to content</a>
-<main id="main" class="center-page">
+<a href="#main" class="skip" onclick="document.getElementById('main').focus()">Skip to content</a>
+<main id="main" class="center-page" tabindex="-1">
 <section class="stack-xl">
   <p class="label-kicker">FORUM</p>
   <h1>Forum</h1>
@@ -49,7 +50,7 @@
 
 <section aria-labelledby="threads-h">
   <h2 id="threads-h">Threads</h2>
-  <div id="thread-list"
+  <div id="thread-list" aria-live="polite"
        data-init="@get('/api/fragments/threads?forum=')">
     <p class="loading">Loading threads...</p>
   </div>

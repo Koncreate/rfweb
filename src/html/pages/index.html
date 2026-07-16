@@ -2,15 +2,15 @@
 <section class="hero hero--fullscreen">
   <div class="swiper hero-swiper">
     <div class="swiper-wrapper">
-      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/attackjet.webp') center/cover no-repeat">
+      <div class="swiper-slide hero-slide" aria-label="Rhodesian Front attack jet in flight" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/attackjet.webp') center/cover no-repeat">
         <h1 data-swiper-parallax="-100">Rhodesian Front</h1>
         <p data-swiper-parallax="-200">Persistence Action MMO</p>
       </div>
-      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/Rhodesian_Eland901.webp') center/cover no-repeat">
+      <div class="swiper-slide hero-slide" aria-label="Rhodesian Front Eland armored vehicle on patrol" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/Rhodesian_Eland901.webp') center/cover no-repeat">
         <h1 data-swiper-parallax="-100">Access to testing servers</h1>
         <p data-swiper-parallax="-200">Get access to development servers ahead of public release, shape the game as it's being built</p>
       </div>
-      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/map.webp') center/cover no-repeat">
+      <div class="swiper-slide hero-slide" aria-label="Map of the Rhodesian Front game world" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/map.webp') center/cover no-repeat">
         <h1 data-swiper-parallax="-100">Asymmetrical factions</h1>
         <p data-swiper-parallax="-200">Never same weapons different skins</p>
       </div>
@@ -100,13 +100,12 @@
     <h2>Join the waitlist</h2>
     <p class="ink-faint">Early-access news, twice a month. No spam, unsubscribe anytime.</p>
     <form id="waitlist-form" class="stack">
-      <label>Email
-        <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
-      </label>
+      <label for="waitlist-email">Email</label>
+        <input type="email" id="waitlist-email" name="email" placeholder="you@example.com" required autocomplete="email">
       <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="turnstile-spin-v1"></div>
       <button type="submit">Get early access</button>
       <p id="waitlist-status" class="status status--error" role="alert" hidden></p>
-      <p class="status status--active" id="waitlist-success" hidden>You're in. Check your inbox for confirmation.</p>
+      <p class="status status--active" id="waitlist-success" role="status" aria-live="polite" hidden>You're in. Check your inbox for confirmation.</p>
     </form>
   </div>
 </dialog>
@@ -118,9 +117,8 @@
     <h2>Support the project</h2>
     <p class="ink-faint">One-time donation. No subscription, no commitment.</p>
     <form id="donate-form" class="stack">
-      <label>Amount (USD)
+      <label for="donate-amount">Amount (USD)</label>
         <input type="number" id="donate-amount" name="amount" min="3" max="500" value="10" required>
-      </label>
       <div class="donate-chips" role="group" aria-label="Preset donation amounts">
         <button type="button" class="donate-chip is-selected" data-donate-amount="5">$5</button>
         <button type="button" class="donate-chip" data-donate-amount="10">$10</button>

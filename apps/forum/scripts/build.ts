@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync, readFileSync, existsSync } from "fs";
+import { writeFileSync, mkdirSync, readFileSync, existsSync, copyFileSync } from "fs";
 import { execSync } from "child_process";
 import {
   GRAFFITI_CDN,
@@ -10,7 +10,7 @@ import {
   cleanGeneratedFiles,
   renderPage,
 } from "@repo/build";
-import { forumCSS } from "../src/styles/forum";
+import { brandCSS } from "@repo/styles";
 import { forumScript } from "../src/scripts/forum";
 
 // ── Clean generated files ──────────────────────────────────────────────────
@@ -26,6 +26,7 @@ cleanGeneratedFiles([
   "public/forum.js",
   "public/editor.js",
   "public/brand.css",
+  "public/forum.css",
 ]);
 
 mkdirSync("public", { recursive: true });
@@ -63,20 +64,27 @@ const CDN_REPLACEMENTS: Record<string, string> = {
   DATASTAR_CDN,
   TURNSTILE_SCRIPT,
   FOOTER: footerHtml,
+  // SCRIPTS is overridden per-page below; default is empty so editor.js
+  // (509 KB) is NOT loaded on pages that don't need it.
+  SCRIPTS: "",
 };
 
 // ── Pages ──────────────────────────────────────────────────────────────────
+
+const EDITOR_SCRIPT = '<script src="/editor.js" defer></script>';
 
 const pages: Array<{
   src: string;
   dest: string;
   title: string;
   current: "/" | "/forums" | "/f" | "/t" | "/search" | "/account";
+  scripts?: string;
 }> = [
   { src: "index.html", dest: "public/index.html", title: "Forum", current: "/" },
   { src: "forums.html", dest: "public/forums.html", title: "Forums", current: "/forums" },
-  { src: "forum.html", dest: "public/f/index.html", title: "Forum", current: "/f" },
-  { src: "thread.html", dest: "public/t/index.html", title: "Thread", current: "/t" },
+  // forum.html and thread.html have the Lexical rich-text editor
+  { src: "forum.html", dest: "public/f/index.html", title: "Forum", current: "/f", scripts: EDITOR_SCRIPT },
+  { src: "thread.html", dest: "public/t/index.html", title: "Thread", current: "/t", scripts: EDITOR_SCRIPT },
   { src: "search.html", dest: "public/search.html", title: "Search", current: "/search" },
   { src: "account.html", dest: "public/account.html", title: "Account", current: "/account" },
   { src: "404.html", dest: "public/404.html", title: "404 — Not Found", current: "/" },
@@ -96,7 +104,10 @@ for (const page of pages) {
     headerHtml: renderHeader(page.current),
     title: page.title,
     body,
-    replacements: CDN_REPLACEMENTS,
+    replacements: {
+      ...CDN_REPLACEMENTS,
+      SCRIPTS: page.scripts ?? "",
+    },
   });
   writeFileSync(page.dest, html);
 }
@@ -125,6 +136,7 @@ function buildBundle(src: string, dest: string): void {
 
 // ── Static CSS ─────────────────────────────────────────────────────────────
 
-writeFileSync("public/brand.css", forumCSS);
+writeFileSync("public/brand.css", brandCSS);
+copyFileSync("src/styles/forum.css", "public/forum.css");
 
 console.log("Forum build complete — public/ populated");

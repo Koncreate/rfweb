@@ -36,6 +36,8 @@ export const brandCSS = `
     --radius-card: 6px;
 
     --focus-ring: 0 0 0 2px oklch(0.55 0.16 50 / 0.15);
+    --focus-outline: 2px solid var(--color-rust);
+    --focus-outline-offset: 2px;
 
 
   }
@@ -43,6 +45,14 @@ export const brandCSS = `
 
 @layer overrides {
   html, body { background: var(--bg); color: var(--ink); }
+
+  :focus-visible {
+    outline: var(--focus-outline, 2px solid Highlight);
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
 
   body {
     line-height: 1.55;

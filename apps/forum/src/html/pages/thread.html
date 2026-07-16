@@ -1,7 +1,7 @@
 <div data-signals="{threadSlug: '', replyCount: 0}">
 
   <!-- Thread meta loaded lazily → sets $threadId, $threadSlug, $threadTitle, $isLocked, $isPinned, $isArchived, $isOwner, $isMod, $editingTitle (false) -->
-  <div id="thread-meta"
+  <div id="thread-meta" aria-live="polite"
        data-init="">
   </div>
 
@@ -34,7 +34,9 @@
   </div>
 
   <!-- Thread action toolbar -->
-  <div class="thread-actions" data-show="$threadId" style="display:none">
+  <section aria-labelledby="actions-h" data-show="$threadId" style="display:none">
+  <h2 id="actions-h" class="sr-only">Thread actions</h2>
+  <div class="thread-actions">
     <button class="action-btn"
             data-on:click="@post('/api/bookmark', { threadId: $threadId })"
             title="Bookmark this thread">
@@ -65,9 +67,12 @@
       &#128465; Delete
     </button>
   </div>
+  </section>
 
   <!-- Edit title form (shown when $editingTitle is true) -->
-  <form data-show="$editingTitle" style="display:none" class="stack"
+  <section aria-labelledby="edit-title-h" data-show="$editingTitle" style="display:none">
+  <h2 id="edit-title-h" class="sr-only">Edit thread title</h2>
+  <form class="stack"
         data-on:submit__prevent="@post('/api/thread/' + $threadId + '/edit', { title: $newTitle }) + $editingTitle = false">
     <label for="edit-title">New title</label>
     <input type="text" id="edit-title" data-bind="$newTitle" required minlength="3" maxlength="200"/>
@@ -76,10 +81,11 @@
       <button type="button" class="secondary" data-on:click="$editingTitle = false">Cancel</button>
     </div>
   </form>
+  </section>
 
   <section aria-labelledby="posts-h">
     <h2 id="posts-h" class="sr-only">Posts</h2>
-    <div id="post-list"
+    <div id="post-list" aria-live="polite"
          data-init="@get('/api/fragments/posts?thread=' + $threadSlug)">
       <p class="loading">Loading posts...</p>
     </div>
@@ -91,9 +97,9 @@
   </button>
 
   <!-- Reply form (hidden when thread is locked or archived) -->
+  <section aria-labelledby="reply-h" data-show="$threadId && !$isLocked && !$isArchived" style="display:none">
+  <h2 id="reply-h" class="sr-only">Post a reply</h2>
   <form class="card reply-form stack"
-        data-show="$threadId && !$isLocked && !$isArchived"
-        style="display:none"
         data-turnstile-form
         data-action="/api/thread/REPLACE_WITH_ID/reply"
         data-status="#reply-status"
@@ -108,5 +114,6 @@
     <button type="submit">Post reply</button>
     <p id="reply-status" class="status form-status" role="alert" hidden></p>
   </form>
+  </section>
 
 </div>

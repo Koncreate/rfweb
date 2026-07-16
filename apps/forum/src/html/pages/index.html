@@ -7,7 +7,7 @@
 <section class="stack-xl" aria-labelledby="categories-h">
   <p class="label-kicker">CATEGORIES</p>
   <h2 id="categories-h">Browse forums</h2>
-  <div id="category-list"
+  <div id="category-list" aria-live="polite"
        data-init="@get('/api/fragments/categories')">
     <p class="loading">Loading forums...</p>
   </div>
@@ -16,7 +16,7 @@
 <section class="stack-xl" aria-labelledby="recent-h">
   <p class="label-kicker">RECENT</p>
   <h2 id="recent-h">Latest threads</h2>
-  <div id="recent-threads"
+  <div id="recent-threads" aria-live="polite"
        data-init="@get('/api/fragments/threads')">
     <p class="loading">Loading threads...</p>
   </div>

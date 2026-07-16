@@ -5,7 +5,7 @@
 
 <div data-signals="{ user: null }">
   <section data-init="@get('/api/fragments/user')">
-    <p class="loading">Loading account...</p>
+    <p class="loading" aria-live="polite">Loading account...</p>
   </section>
 
   <section data-show="$user" style="display: none" class="stack-xl" aria-labelledby="signedin-h">

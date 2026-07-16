@@ -62,7 +62,7 @@ const FORUM_CSP = [
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   // Connections: app CDN (Datastar — uses EventSource/SSE on same origin)
-  "connect-src 'self'",
+  "connect-src 'self' https://cdn.jsdelivr.net",
   // Frames: Turnstile challenge iframe
   "frame-src https://challenges.cloudflare.com",
   "form-action 'self'",
