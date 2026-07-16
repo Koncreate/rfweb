@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
 
   "vars": {
-    "SUCCESS_REDIRECT_URL": "https://forum.example.com/account"
+    "SUCCESS_REDIRECT_URL": "https://rfweb-forum.pages.dev/account"
   },
 
   "d1_databases": [

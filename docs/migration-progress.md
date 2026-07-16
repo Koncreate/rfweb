@@ -1,6 +1,6 @@
 # Migration Progress: Static-Pages-First Architecture
 
-**Last updated:** 2026-07-16 (CSS audit — patterns promoted from forum.ts into brand.ts)  
+**Last updated:** 2026-07-16 (deployment, CSP audit, domain setup notes)  
 **Project:** Rhodian Front (rfweb) + Forum (apps/forum)  
 
 ---
@@ -239,12 +239,54 @@ Promoted common forum CSS patterns from `apps/forum/src/styles/forum.ts` into `p
 
 ## 5. Deployment Configuration
 
-| Project | Config | Status |
-|---------|--------|--------|
-| Main site | `wrangler.jsonc` (root) | ✅ Already deployed |
-| Forum | `apps/forum/wrangler.jsonc` | ⚠️ Configured but **not yet deployed** |
-| Forum project name | `rfweb-forum` | ⚠️ Not yet created in Cloudflare dashboard |
-| Forum domain | `forum.example.com` | ⚠️ DNS not set up |
+| Project | Config | Status | URL |
+|---------|--------|--------|-----|
+| Main site | `wrangler.jsonc` (root) | ✅ Deployed | `https://3b25242a.rkv.pages.dev/` (production: `rkv.pages.dev`) |
+| Forum | `apps/forum/wrangler.jsonc` | ✅ Deployed | `https://rfweb-forum.pages.dev/` |
+| Forum project | `rfweb-forum` | ✅ Created via `wrangler pages project create` | — |
+| Forum domain | `forum.example.com` | ❌ **No domain owned yet** — needs registration (see §5.1) | — |
+
+### 5.1 Custom Domain Setup (Blocked)
+
+Setting up a custom domain (e.g., `forum.rhodesianfront.com`) requires owning a domain first.
+
+**When you have a domain, run:**
+```bash
+bunx wrangler pages domain add rfweb-forum --domain forum.yourdomain.com
+```
+
+**Then update these files:**
+| File | Field | New value |
+|------|-------|-----------|
+| `apps/forum/wrangler.jsonc` | `SUCCESS_REDIRECT_URL` | `https://forum.yourdomain.com/account` |
+
+**Registration options:**
+- **Cloudflare Registrar** — at-cost pricing (~$9-12/yr), easiest integration
+- **Any other registrar** — must change nameservers to Cloudflare for Pages to serve the domain
+
+### 5.2 Deployment History
+
+| Date | Site | Action | URL |
+|------|------|--------|-----|
+| 2026-07-16 | Main site (`rkv`) | Initial `wrangler pages deploy` | `https://3b25242a.rkv.pages.dev/` |
+| 2026-07-16 | Forum (`rfweb-forum`) | Project created + initial deploy | `https://1bb2c4e7.rfweb-forum.pages.dev/` |
+| 2026-07-16 | Forum | Turnstile sitekey fix + redeploy | `https://rfweb-forum.pages.dev/` (production) |
+| 2026-07-16 | Forum | `SUCCESS_REDIRECT_URL` update + redeploy | Same deployment (config-only) |
+
+### 5.3 Deployment Checklist
+
+| Step | Status | Notes |
+|------|--------|-------|
+| Build produces valid static HTML | ✅ Verified | Curl + browser inspection confirm DOCTYPE, title, CSS links, header nav |
+| Pages Function routes work | ✅ Verified | `/api/fragments/*`, `/api/thread`, `/api/contact` respond correctly |
+| SSL cert provisions | ✅ Verified | Initial `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` resolved after ~30s on first deploy |
+| Turnstile sitekey injection | ✅ Fixed | Build regex was `TURNSTILE_SITEKEY` (no braces) → fixed to `\{\{TURNSTILE_SITEKEY\}\}` |
+| `SUCCESS_REDIRECT_URL` | ✅ Updated | `forum.example.com` → `rfweb-forum.pages.dev` |
+| Seed data populated | ✅ Done | 4 categories, 10 forums, 14 threads, 17 posts |
+| FTS5 migration applied | ✅ Done | `0001_fts5_search.sql` — threads_fts, posts_fts, users_fts with triggers |
+| CSP violation reporting | ✅ Done | `report-uri /api/csp-report` → forwarded to PostHog server-side |
+| SSL/cipher compatibility | ✅ Verified | Works with modern TLS (curl, Chrome) |
+| Custom domain | ❌ Blocked | No domain registered yet
 
 ---
 
@@ -261,6 +303,7 @@ Promoted common forum CSS patterns from `apps/forum/src/styles/forum.ts` into `p
 - [x] Lemon Squeezy checkout + webhook handling
 - [x] PostHog analytics (client-side + server-side)
 - [x] CSP and security headers via `_headers` + inline
+- [x] CSP audit — removed unused connect-src origins, added report-uri, added Turnstile frame-src, formatted for readability
 
 ### Forum App (`apps/forum/`)
 - [x] Define database schema (all 9 tables + relations)
@@ -268,26 +311,32 @@ Promoted common forum CSS patterns from `apps/forum/src/styles/forum.ts` into `p
 - [x] **FTS5 search tables migration** (threads_fts, posts_fts, users_fts with triggers in `0001_fts5_search.sql`)
 - [x] Create static page templates for all routes
 - [x] Write build script
-- [x] Implement fragment endpoints (6 of 9 done)
-- [x] **Implement remaining fragment endpoints**: reactions, notifications, search
-- [x] Implement create thread + contact command endpoints
-- [x] **Implement command endpoints**: reply, edit, delete, lock, pin, move, react, bookmark, notification read, settings, forum create/edit, moderation (14 of 15 done; POST /api/search is redundant with GET /api/search)
+- [x] Implement all fragment endpoints (categories, forums, threads, posts, header, user, reactions, notifications, search, thread-meta)
+- [x] Implement all command endpoints (create thread, reply, edit, delete, lock, pin, move, react, bookmark, notification read, settings, forum create/edit, contact, moderation)
 - [x] **Implement SSE endpoints**: notifications stream, thread updates
 - [x] **Implement Lexical editor integration** (editor.ts auto-inits on DOMContentLoaded, toolbar with bold/italic/strikethrough/code, extracts HTML/JSON for form submission)
 - [ ] **Implement UploadThing** for file uploads
 - [x] **Implement FTS5 search** (virtual tables + triggers + FTS5-first queries with LIKE fallback + prefix matching + bm25 ranking)
 - [x] Implement middleware (rate limiting, CSRF, CSP, security headers)
-- [x] Write DB queries (forum CRUD done)
-- [x] **Add DB queries**: reactions (grouped counts, user state), notifications (list, unread count), search (LIKE-based threads + posts)
-- [x] **Add DB queries**: bookmarks (toggle), moderation (insertModerationLog), notifications (create, markRead), user roles (getUserRole, roleLevel), post CRUD (createPost, editPost, softDeletePost, getPostById), thread operations (getThreadById, updateThreadFields, moveThread), user settings (updateUserSettings), forum management (createForum, updateForum)
-- [ ] **Deploy forum project** to Cloudflare Pages
-- [ ] **Configure DNS** for forum subdomain
-- [ ] **Run validation checklist** from spec (cross-subdomain auth, create thread, reply, SSE, search, notifications)
+- [x] Write DB queries (all 9 query modules — forums, threads, posts, reactions, notifications, search, roles, misc, bookmarks)
+- [x] **Deploy forum project** to Cloudflare Pages (project `rfweb-forum`, live at `https://rfweb-forum.pages.dev/`)
+- [x] **Seed production database** — 4 categories, 10 forums, 14 threads, 17 posts
+- [x] **Fix Turnstile sitekey injection** — build regex was missing `{{ }}` braces, producing malformed sitekey in HTML
+- [x] **Fix SUCCESS_REDIRECT_URL** — changed from `forum.example.com` placeholder to actual `rfweb-forum.pages.dev`
+- [ ] **Configure DNS** for forum subdomain (blocked — no domain registered)
 
 ### Shared Packages
 - [x] Extract `@repo/auth` — `createAuth` factory, Turnstile helpers
 - [x] Extract `@repo/db` — all schemas (auth + forum)
 - [x] Extract `@repo/styles` — brand CSS tokens
+- [x] Extract `@repo/build` — shared build utilities (readTemplate, renderFooter, renderPage, cleanGeneratedFiles, constants)
+
+### Documentation
+- [x] Write `docs/migration-progress.md`
+- [x] Write `docs/architectural-audit.md`
+- [x] Write `docs/better-auth-audit.md`
+- [x] Write `docs/csp-audit.md`
+- [x] Write `docs/forum-spec.md`
 
 ---
 

@@ -57,8 +57,7 @@ function renderHeader(
 const footerHtml = renderFooter(footerTmpl);
 
 // CDN replacements used in the forum layout template.
-// Note: TURNSTILE_SITEKEY is replaced directly in the body text
-// (not via {{}} braces) to match the original template format.
+// {{TURNSTILE_SITEKEY}} is replaced at build time via regex below.
 const CDN_REPLACEMENTS: Record<string, string> = {
   GRAFFITI_CDN,
   DATASTAR_CDN,
@@ -90,7 +89,7 @@ for (const page of pages) {
   }
 
   const body = readFileSync(pagePath, "utf-8")
-    .replace(/TURNSTILE_SITEKEY/g, TURNSTILE_SITEKEY);
+    .replace(/\{\{TURNSTILE_SITEKEY\}\}/g, TURNSTILE_SITEKEY);
 
   const html = renderPage({
     layout,
