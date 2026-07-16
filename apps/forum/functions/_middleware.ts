@@ -62,11 +62,13 @@ const FORUM_CSP = [
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   // Connections: app CDN (Datastar — uses EventSource/SSE on same origin)
-  "connect-src 'self' https://cdn.jsdelivr.net",
+  "connect-src 'self'",
   // Frames: Turnstile challenge iframe
   "frame-src https://challenges.cloudflare.com",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  // Reporting: CSP violations sent to PostHog via same-origin handler
+  "report-uri /api/csp-report",
   "base-uri 'self'",
 ].join("; ")
 

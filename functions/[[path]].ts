@@ -3,7 +3,7 @@
 import { createAuthFromEnv } from "@repo/auth";
 import { handleCheckout, handlePortal, handleLemonWebhook } from "./handlers/lemon";
 import { handleInitialState, handleIdentify } from "./handlers/auth";
-import { handleCollectEmail, servePosthog } from "./handlers/misc";
+import { handleCollectEmail, handleCspReport, servePosthog } from "./handlers/misc";
 
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
@@ -31,6 +31,10 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   if (url.pathname.startsWith("/api/auth")) {
     const auth = createAuthFromEnv(env, undefined, url.origin);
     return auth.handler(request);
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/csp-report") {
+    return handleCspReport(request, env);
   }
 
   if (request.method === "POST" && url.pathname === "/api/collect-email") {

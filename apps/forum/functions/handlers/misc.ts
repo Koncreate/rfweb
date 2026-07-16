@@ -1,6 +1,29 @@
 /// <reference path="../../worker-configuration.d.ts" />
 
 import { createForumDb } from "./helpers";
+
+export function handleCspReport(
+  request: Request,
+  env: Env,
+): Response {
+  request.json()
+    .catch(() => ({}))
+    .then((report) => {
+      const key = env.POSTHOG_PROJECT_API_KEY;
+      if (!key) return;
+      fetch("https://us.i.posthog.com/capture/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          api_key: key,
+          event: "csp_violation",
+          properties: { report, userAgent: request.headers.get("User-Agent") ?? "" },
+        }),
+      }).catch(() => {});
+    })
+    .catch(() => {});
+  return new Response(null, { status: 204 });
+}
 import { jsonResponse, str, getSession, hasPermission, isValidEmail } from "./helpers";
 import { getTurnstileToken, verifyTurnstile } from "../../src/lib/turnstile";
 import {

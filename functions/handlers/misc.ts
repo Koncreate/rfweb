@@ -1,5 +1,24 @@
 /// <reference path="../../worker-configuration.d.ts" />
 
+import { track } from "./helpers";
+
+export function handleCspReport(
+  request: Request,
+  env: Env,
+): Response {
+  request.json()
+    .catch(() => ({}))
+    .then((report) => {
+      track(
+        env.POSTHOG_PROJECT_API_KEY,
+        "csp_violation",
+        { report, userAgent: request.headers.get("User-Agent") ?? "" },
+      ).catch(() => {});
+    })
+    .catch(() => {});
+  return new Response(null, { status: 204 });
+}
+
 export async function handleCollectEmail(
   request: Request,
   env: Env,

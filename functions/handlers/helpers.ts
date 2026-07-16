@@ -185,9 +185,11 @@ export const CSP = [
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   // ── Connections: PostHog events API, app CDN (Datastar), Turnstile siteverify Worker ──
-  "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://cdn.jsdelivr.net https://turnstile-siteverify-rfweb.cptkong1.workers.dev",
+  "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://turnstile-siteverify-rfweb.cptkong1.workers.dev",
   // ── Frames: Turnstile challenge iframe, Lemon Squeezy checkout overlay ──
   "frame-src https://challenges.cloudflare.com https://app.lemonsqueezy.com",
   "frame-ancestors 'none'",
+  // Reporting: CSP violations sent to PostHog via same-origin handler
+  "report-uri /api/csp-report",
   "base-uri 'self'",
 ].join("; ");

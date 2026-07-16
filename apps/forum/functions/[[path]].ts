@@ -35,6 +35,7 @@ import {
 } from "./handlers/sse";
 
 import {
+  handleCspReport,
   handleContact,
   handleBookmark,
   handleMarkNotificationRead,
@@ -76,6 +77,10 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   }
   if (pathname === "/api/search") {
     return handleSearchFragment(request, env);
+  }
+
+  if (pathname === "/api/csp-report" && request.method === "POST") {
+    return handleCspReport(request, env);
   }
 
   if (pathname === "/api/contact" && request.method === "POST") {
