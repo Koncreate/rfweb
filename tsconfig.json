@@ -10,11 +10,15 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@repo/auth": ["packages/auth/src/index.ts"],
+      "@repo/db": ["packages/db/src/index.ts"],
+      "@repo/styles": ["packages/styles/src/brand.ts"]
     }
   },
   "include": [
     "src/**/*.ts",
+    "packages/*/src/**/*.ts",
     "worker-configuration.d.ts"
   ]
 }

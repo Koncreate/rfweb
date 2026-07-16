@@ -1,0 +1,135 @@
+<!-- §1 Hero — fullscreen Swiper + CTAs that open the bottom-of-body modals. -->
+<section class="hero hero--fullscreen">
+  <div class="swiper hero-swiper">
+    <div class="swiper-wrapper">
+      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/attackjet.webp') center/cover no-repeat">
+        <h1 data-swiper-parallax="-100">Rhodesian Front</h1>
+        <p data-swiper-parallax="-200">Persistence Action MMO</p>
+      </div>
+      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/Rhodesian_Eland901.webp') center/cover no-repeat">
+        <h1 data-swiper-parallax="-100">Access to testing servers</h1>
+        <p data-swiper-parallax="-200">Get access to development servers ahead of public release, shape the game as it's being built</p>
+      </div>
+      <div class="swiper-slide hero-slide" style="background:linear-gradient(135deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7)),url('/map.webp') center/cover no-repeat">
+        <h1 data-swiper-parallax="-100">Asymmetrical factions</h1>
+        <p data-swiper-parallax="-200">Never same weapons different skins</p>
+      </div>
+    </div>
+    <div class="swiper-pagination"></div>
+  </div>
+</section>
+
+<!-- §2 What you get — 6 perks, symmetric 3×2 grid (auto-fit → 2 → 1). -->
+<section class="reveal" aria-labelledby="perks-h">
+  <p class="label-kicker">WHAT YOU GET</p>
+  <h2 id="perks-h">Six perks at Knight and above.</h2>
+  <div class="perk-cards">
+    <article class="perk-card">
+      <span class="perk-tag">WEEKEND</span>
+      <h3>Saturday ops</h3>
+      <p>Run with the dev room on weekends. Patch notes, balance passes — your squad reports land in hot.</p>
+    </article>
+    <article class="perk-card">
+      <span class="perk-tag">BI-WEEKLY</span>
+      <h3>Dev diary</h3>
+      <p>What shipped, what crashed, what's next. Two paragraphs of plain prose. No marketing, no upsell.</p>
+    </article>
+    <article class="perk-card">
+      <span class="perk-tag">PERMANENT</span>
+      <h3>Name in credits</h3>
+      <p>Your handle rolls in the main-menu credits. Carries across patches, seasons, into the open beta.</p>
+    </article>
+    <article class="perk-card">
+      <span class="perk-tag">PRIVATE</span>
+      <h3>Faction channels</h3>
+      <p>Private Discord per side. Coordinate cross-faction ops, hear patch intel before public release.</p>
+    </article>
+    <article class="perk-card">
+      <span class="perk-tag">MONTHLY</span>
+      <h3>Vote the next map</h3>
+      <p>Next release-region is on the ballot. Tally ships with the patch. You picked it.</p>
+    </article>
+    <article class="perk-card">
+      <span class="perk-tag">ONCE</span>
+      <h3>Starter loadout</h3>
+      <p>At sign-up: faction-flagged rifle, sidearm, plate. Painted in your role's livery. Yours across accounts.</p>
+    </article>
+  </div>
+</section>
+
+<!-- §3 Plans — single source of truth lives in src/html/partials/plans.html. -->
+<section class="reveal" aria-labelledby="plans-h">
+  <p class="label-kicker">PLANS</p>
+  <h2 id="plans-h">Three tiers. Cancel anytime.</h2>
+  {{PLANS}}
+</section>
+
+<!-- §4 Field ops — waitlist + donate panels. Buttons re-open the same
+     modals used by the hero CTAs (single source of dialog markup). -->
+<section class="reveal field-ops" aria-labelledby="field-h">
+  <p class="label-kicker">FIELD OPS</p>
+  <h2 id="field-h">Two ways in, if subscribing isn't right.</h2>
+  <div class="field-ops-grid">
+    <article class="field-ops-panel">
+      <span class="benefit-tag">BI-MONTHLY</span>
+      <h3>Get early access</h3>
+      <p>Bi-monthly updates. One short note, then silence.</p>
+      <button type="button" class="cta-link" onclick="document.getElementById('waitlist-dialog').showModal()">Join the waitlist →</button>
+    </article>
+    <article class="field-ops-panel">
+      <span class="benefit-tag">ONE-TIME</span>
+      <h3>Support development</h3>
+      <p>Any amount, taken once. Funds servers, art, tooling.</p>
+      <div class="chips-mini" aria-hidden="true">
+        <span class="donate-chip is-selected">$5</span>
+        <span class="donate-chip">$10</span>
+        <span class="donate-chip">$25</span>
+        <span class="donate-chip">$50</span>
+      </div>
+      <button type="button" class="cta-link" onclick="document.getElementById('donate-dialog').showModal()">Donate →</button>
+    </article>
+  </div>
+</section>
+
+{{FOOTER}}
+
+<!-- Waitlist modal — email collection. Submits to /api/collect-email. -->
+<dialog id="waitlist-dialog">
+  <div class="dialog-panel">
+    <button type="button" class="dialog-close" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button>
+    <h2>Join the waitlist</h2>
+    <p class="ink-faint">Early-access news, twice a month. No spam, unsubscribe anytime.</p>
+    <form id="waitlist-form" class="stack">
+      <label>Email
+        <input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+      </label>
+      <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="turnstile-spin-v1"></div>
+      <button type="submit">Get early access</button>
+      <p id="waitlist-status" class="status status--error" role="alert" hidden></p>
+      <p class="status status--active" id="waitlist-success" hidden>You're in. Check your inbox for confirmation.</p>
+    </form>
+  </div>
+</dialog>
+
+<!-- Donate modal — preset chips + custom amount. Submits to /api/checkout?slug=donate. -->
+<dialog id="donate-dialog">
+  <div class="dialog-panel">
+    <button type="button" class="dialog-close" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button>
+    <h2>Support the project</h2>
+    <p class="ink-faint">One-time donation. No subscription, no commitment.</p>
+    <form id="donate-form" class="stack">
+      <label>Amount (USD)
+        <input type="number" id="donate-amount" name="amount" min="3" max="500" value="10" required>
+      </label>
+      <div class="donate-chips" role="group" aria-label="Preset donation amounts">
+        <button type="button" class="donate-chip is-selected" data-donate-amount="5">$5</button>
+        <button type="button" class="donate-chip" data-donate-amount="10">$10</button>
+        <button type="button" class="donate-chip" data-donate-amount="25">$25</button>
+        <button type="button" class="donate-chip" data-donate-amount="50">$50</button>
+      </div>
+      <button type="submit" id="donate-submit">Donate via Lemon Squeezy</button>
+      <p id="donate-status" class="status status--error" role="alert" hidden></p>
+    </form>
+    <p class="ink-faint" style="margin-block-start: var(--vs-m); font-size: 0.8125rem;">Tested through Lemon Squeezy test mode — no real cards charged.</p>
+  </div>
+</dialog>

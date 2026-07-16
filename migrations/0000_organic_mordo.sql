@@ -44,7 +44,6 @@ CREATE TABLE `users` (
 	`email` text NOT NULL,
 	`email_verified` integer DEFAULT false NOT NULL,
 	`image` text,
-	`stripe_customer_id` text,
 	`tier` text DEFAULT 'free',
 	`subscription_status` text DEFAULT 'none',
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,

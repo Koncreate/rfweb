@@ -1,0 +1,112 @@
+<div data-signals="{threadSlug: '', replyCount: 0}">
+
+  <!-- Thread meta loaded lazily → sets $threadId, $threadSlug, $threadTitle, $isLocked, $isPinned, $isArchived, $isOwner, $isMod, $editingTitle (false) -->
+  <div id="thread-meta"
+       data-init="">
+  </div>
+
+  <!-- Live SSE connection for real-time thread updates.
+       Datastar automatically processes 'datastar-patch-elements' and
+       'datastar-patch-signals' events from any active EventSource. -->
+  <div id="thread-sse"
+       data-init="window.__sseManager && window.__sseManager.connect('/api/sse/thread/' + $threadSlug)">
+  </div>
+
+  <section class="stack-xl">
+    <p class="label-kicker">
+      THREAD
+      <span class="thread-badges" data-show="$isLocked || $isPinned">
+        <span class="thread-badge locked" data-show="$isLocked">Locked</span>
+        <span class="thread-badge pinned" data-show="$isPinned">Pinned</span>
+      </span>
+    </p>
+    <h1><span data-text="$threadTitle">Thread</span></h1>
+  </section>
+
+  <!-- Locked banner -->
+  <div class="locked-banner" data-show="$isLocked" style="display:none">
+    This thread has been locked — no new replies can be posted.
+  </div>
+
+  <!-- Archived notice -->
+  <div class="archived-notice" data-show="$isArchived" style="display:none">
+    This thread has been archived.
+  </div>
+
+  <!-- Thread action toolbar -->
+  <div class="thread-actions" data-show="$threadId" style="display:none">
+    <button class="action-btn"
+            data-on:click="@post('/api/bookmark', { threadId: $threadId })"
+            title="Bookmark this thread">
+      &#9733; Bookmark
+    </button>
+    <button class="action-btn"
+            data-on:click="$editingTitle = true"
+            title="Edit thread title"
+            data-show="$isOwner || $isMod">
+      &#9998; Edit
+    </button>
+    <button class="action-btn"
+            data-on:click="@post('/api/thread/' + $threadId + '/lock', {}) + $refresh"
+            title="Toggle lock"
+            data-show="$isMod">
+      &#128274; <span data-text="$isLocked ? 'Unlock' : 'Lock'">Lock</span>
+    </button>
+    <button class="action-btn"
+            data-on:click="@post('/api/thread/' + $threadId + '/pin', {}) + $refresh"
+            title="Toggle pin"
+            data-show="$isMod">
+      &#128204; <span data-text="$isPinned ? 'Unpin' : 'Pin'">Pin</span>
+    </button>
+    <button class="action-btn danger"
+            data-on:click="confirm('Delete this thread?') && @post('/api/thread/' + $threadId + '/delete', {}).then(() => window.location.href='/')"
+            title="Delete thread"
+            data-show="$isOwner || $isMod">
+      &#128465; Delete
+    </button>
+  </div>
+
+  <!-- Edit title form (shown when $editingTitle is true) -->
+  <form data-show="$editingTitle" style="display:none" class="stack"
+        data-on:submit__prevent="@post('/api/thread/' + $threadId + '/edit', { title: $newTitle }) + $editingTitle = false">
+    <label for="edit-title">New title</label>
+    <input type="text" id="edit-title" data-bind="$newTitle" required minlength="3" maxlength="200"/>
+    <div class="cluster" style="display:flex;gap:var(--vs-s,0.5rem)">
+      <button type="submit">Save</button>
+      <button type="button" class="secondary" data-on:click="$editingTitle = false">Cancel</button>
+    </div>
+  </form>
+
+  <section aria-labelledby="posts-h">
+    <h2 id="posts-h" class="sr-only">Posts</h2>
+    <div id="post-list"
+         data-init="@get('/api/fragments/posts?thread=' + $threadSlug)">
+      <p class="loading">Loading posts...</p>
+    </div>
+  </section>
+
+  <button id="load-more" class="load-more"
+          data-on:click="@get('/api/fragments/posts?thread=' + $threadSlug + '&page=2')">
+    Load more
+  </button>
+
+  <!-- Reply form (hidden when thread is locked or archived) -->
+  <form class="card reply-form stack"
+        data-show="$threadId && !$isLocked && !$isArchived"
+        style="display:none"
+        data-turnstile-form
+        data-action="/api/thread/REPLACE_WITH_ID/reply"
+        data-status="#reply-status"
+        data-loading-text="Posting..."
+        data-success-text="Reply posted.">
+    <h3>Post a reply</h3>
+    <label for="reply-content" class="sr-only">Your reply</label>
+    <textarea id="reply-content" name="content" data-editor rows="4" required
+              minlength="10" maxlength="10000"
+              placeholder="Write your reply..."></textarea>
+    <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="forum-reply-v1"></div>
+    <button type="submit">Post reply</button>
+    <p id="reply-status" class="status form-status" role="alert" hidden></p>
+  </form>
+
+</div>

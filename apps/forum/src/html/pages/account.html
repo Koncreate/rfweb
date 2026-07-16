@@ -1,0 +1,78 @@
+<section class="stack-xl">
+  <p class="label-kicker">ACCOUNT</p>
+  <h1>Your Account</h1>
+</section>
+
+<div data-signals="{ user: null }">
+  <section data-init="@get('/api/fragments/user')">
+    <p class="loading">Loading account...</p>
+  </section>
+
+  <section data-show="$user" style="display: none" class="stack-xl" aria-labelledby="signedin-h">
+    <p class="label-kicker">SIGNED IN</p>
+    <h2 id="signedin-h">Welcome, <span data-text="$user.name"></span></h2>
+    <p>You are signed in as <span data-text="$user.email"></span>.</p>
+
+    <!-- Settings form -->
+    <details class="settings-details" style="margin-block-start:var(--vs-m,1rem)">
+      <summary>Update settings</summary>
+      <form class="settings-form stack" style="margin-block-start:var(--vs-s,0.5rem)"
+            data-turnstile-form
+            data-action="/api/settings"
+            data-status="#settings-status"
+            data-loading-text="Saving..."
+            data-success-text="Settings saved.">
+        <div class="field-group">
+          <label for="settings-name">Display name</label>
+          <input type="text" id="settings-name" name="name" required maxlength="100" />
+        </div>
+        <div class="field-group">
+          <label for="settings-image">Avatar URL <span class="ink-faint">(optional)</span></label>
+          <input type="url" id="settings-image" name="image" maxlength="500" placeholder="https://example.com/avatar.jpg" />
+        </div>
+        <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="forum-settings-v1"></div>
+        <button type="submit">Save</button>
+        <p id="settings-status" class="status form-status" role="alert" hidden></p>
+      </form>
+    </details>
+
+    <p style="margin-block-start:var(--vs-m,1rem)"><a href="/">Go to forums</a></p>
+  </section>
+
+  <section data-show="!$user" style="display: none" class="stack-xl" aria-labelledby="signin-h">
+    <p class="label-kicker">SIGN IN</p>
+    <h2 id="signin-h">Welcome back</h2>
+    <form class="stack" data-turnstile-form data-auth-form data-action="/api/auth/sign-in/email" data-status="#signin-status" data-loading-text="Signing in..." data-success-text="Signed in.">
+      <label for="signin-email">Email</label>
+      <input type="email" id="signin-email" name="email" required autocomplete="email" />
+
+      <label for="signin-password">Password</label>
+      <input type="password" id="signin-password" name="password" required autocomplete="current-password" />
+
+      <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="forum-signin-v1"></div>
+
+      <button type="submit">Sign in</button>
+      <p id="signin-status" class="status form-status" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section data-show="!$user" style="display: none" class="stack-xl" aria-labelledby="signup-h">
+    <p class="label-kicker">CREATE ACCOUNT</p>
+    <h2 id="signup-h">Join the forum</h2>
+    <form class="stack" data-turnstile-form data-auth-form data-action="/api/auth/sign-up" data-status="#signup-status" data-loading-text="Creating account..." data-success-text="Account created.">
+      <label for="signup-name">Name</label>
+      <input type="text" id="signup-name" name="name" required autocomplete="name" />
+
+      <label for="signup-email">Email</label>
+      <input type="email" id="signup-email" name="email" required autocomplete="email" />
+
+      <label for="signup-password">Password</label>
+      <input type="password" id="signup-password" name="password" required autocomplete="new-password" />
+
+      <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="forum-signup-v1"></div>
+
+      <button type="submit">Create account</button>
+      <p id="signup-status" class="status form-status" role="alert" hidden></p>
+    </form>
+  </section>
+</div>

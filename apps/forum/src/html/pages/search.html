@@ -1,0 +1,18 @@
+<section class="stack-xl">
+  <p class="label-kicker">SEARCH</p>
+  <h1>Search</h1>
+</section>
+
+<div class="search-ui" data-signals="{query: ''}">
+  <div class="search-field">
+    <input type="search"
+           data-bind="$query"
+           data-on:input__debounce.200ms="@get('/api/search?q=' + encodeURIComponent($query))"
+           data-on:keydown__debounce.200ms="evt.key === 'Enter' && (evt.preventDefault(), @get('/api/search?q=' + encodeURIComponent($query)))"
+           placeholder="Search threads and posts…"
+           aria-label="Search" />
+  </div>
+  <div id="search-results" aria-label="Search results">
+    <p class="ink-faint">Start typing to search threads and posts.</p>
+  </div>
+</div>

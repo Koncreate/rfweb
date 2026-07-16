@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/*", "/content", "/posthog.js"],
+  "include": ["/api/*", "/posthog.js"],
   "exclude": []
 }

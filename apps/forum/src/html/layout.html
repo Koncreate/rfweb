@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}}</title>
+  <link rel="stylesheet" href="{{GRAFFITI_CDN}}">
+  <link rel="stylesheet" href="/brand.css">
+  {{HEAD}}
+</head>
+<body>
+<div class="page-shell">
+{{HEADER}}
+<a href="#main" class="skip">Skip to content</a>
+<main id="main" class="center-page">
+{{CONTENT}}
+</main>
+{{FOOTER}}
+</div>
+<script type="module" src="{{DATASTAR_CDN}}"></script>
+<script src="{{TURNSTILE_SCRIPT}}" async defer></script>
+<script src="/sse-manager.js" defer></script>
+<script src="/forum.js" defer></script>
+<script src="/editor.js" defer></script>
+</body>
+</html>

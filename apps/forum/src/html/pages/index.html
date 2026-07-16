@@ -1,0 +1,40 @@
+<section class="stack-xl">
+  <p class="label-kicker">WELCOME</p>
+  <h1>Community Forum</h1>
+  <p class="ink-faint">Discussions, updates, and support.</p>
+</section>
+
+<section class="stack-xl" aria-labelledby="categories-h">
+  <p class="label-kicker">CATEGORIES</p>
+  <h2 id="categories-h">Browse forums</h2>
+  <div id="category-list"
+       data-init="@get('/api/fragments/categories')">
+    <p class="loading">Loading forums...</p>
+  </div>
+</section>
+
+<section class="stack-xl" aria-labelledby="recent-h">
+  <p class="label-kicker">RECENT</p>
+  <h2 id="recent-h">Latest threads</h2>
+  <div id="recent-threads"
+       data-init="@get('/api/fragments/threads')">
+    <p class="loading">Loading threads...</p>
+  </div>
+</section>
+
+<section class="stack-xl" aria-labelledby="contact-h">
+  <p class="label-kicker">CONTACT</p>
+  <h2 id="contact-h">Get in touch</h2>
+  <form class="stack" data-turnstile-form data-action="/api/contact" data-status="#contact-status" data-loading-text="Sending..." data-success-text="Message sent.">
+    <label for="contact-email">Email</label>
+    <input type="email" id="contact-email" name="email" required autocomplete="email" />
+
+    <label for="contact-message">Message</label>
+    <textarea id="contact-message" name="message" rows="4" required data-min-length="3"></textarea>
+
+    <div class="cf-turnstile" data-sitekey="{{TURNSTILE_SITEKEY}}" data-action="forum-contact-v1"></div>
+
+    <button type="submit">Send message</button>
+    <p id="contact-status" class="status form-status" role="alert" hidden></p>
+  </form>
+</section>

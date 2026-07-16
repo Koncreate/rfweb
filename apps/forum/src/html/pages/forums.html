@@ -1,0 +1,13 @@
+<section class="stack-xl">
+  <p class="label-kicker">FORUMS</p>
+  <h1>All Forums</h1>
+  <p class="ink-faint">Browse all discussion forums.</p>
+</section>
+
+<section aria-labelledby="forums-h">
+  <h2 id="forums-h" class="sr-only">Forum list</h2>
+  <div id="forum-list"
+       data-init="@get('/api/fragments/forums')">
+    <p class="loading">Loading forums...</p>
+  </div>
+</section>

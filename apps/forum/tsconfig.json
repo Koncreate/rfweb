@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@repo/auth": ["../../packages/auth/src/index.ts"],
+      "@repo/db": ["../../packages/db/src/index.ts"],
+      "@repo/styles": ["../../packages/styles/src/brand.ts"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "functions/**/*.ts",
+    "scripts/**/*.ts",
+    "worker-configuration.d.ts",
+    "../../packages/*/src/**/*.ts"
+  ]
+}

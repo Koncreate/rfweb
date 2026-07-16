@@ -1,0 +1,8 @@
+<header class="forum-header" id="forum-header" data-init="@get('/api/fragments/header?current={{CURRENT_ROUTE}}')">
+  <a href="/" class="brand" {{CURRENT_HOME}}>Forum</a>
+  <nav aria-label="Primary">
+    <a href="/forums" {{CURRENT_FORUMS}}>Forums</a>
+    <a href="/search" {{CURRENT_SEARCH}}>Search</a>
+    <a href="/account" {{CURRENT_ACCOUNT}}>Account</a>
+  </nav>
+</header>

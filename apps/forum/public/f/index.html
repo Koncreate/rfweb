@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forum</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@drop-in/graffiti@4.30.0/dist/minimal.css">
+  <link rel="stylesheet" href="/brand.css">
+  
+</head>
+<body>
+<div class="page-shell">
+<header class="forum-header" id="forum-header" data-init="@get('/api/fragments/header?current=/f')">
+  <a href="/" class="brand" >Forum</a>
+  <nav aria-label="Primary">
+    <a href="/forums" >Forums</a>
+    <a href="/search" >Search</a>
+    <a href="/account" >Account</a>
+  </nav>
+</header>
+
+<a href="#main" class="skip">Skip to content</a>
+<main id="main" class="center-page">
+<section class="stack-xl">
+  <p class="label-kicker">FORUM</p>
+  <h1>Forum</h1>
+  <p class="ink-faint">Discussion and announcements.</p>
+</section>
+
+<section class="stack-xl" aria-labelledby="create-thread-h">
+  <details class="create-thread">
+    <summary id="create-thread-h">Create a new thread</summary>
+    <form class="stack" data-turnstile-form data-action="/api/thread" data-status="#thread-status" data-loading-text="Posting..." data-success-text="Thread created.">
+      <input type="hidden" name="forumSlug" value="" />
+
+      <label for="thread-title">Title</label>
+      <input type="text" id="thread-title" name="title" required minlength="3" maxlength="200" />
+
+      <label for="thread-content">Content</label>
+      <textarea id="thread-content" name="content" data-editor rows="5" required minlength="10" maxlength="10000"></textarea>
+
+      <div class="cf-turnstile" data-sitekey="{{0x4AAAAAAD1NQvgGQyMiT--c}}" data-action="forum-create-thread-v1"></div>
+
+      <button type="submit">Post thread</button>
+      <p id="thread-status" class="status form-status" role="alert" hidden></p>
+    </form>
+  </details>
+</section>
+
+<section aria-labelledby="threads-h">
+  <h2 id="threads-h">Threads</h2>
+  <div id="thread-list"
+       data-init="@get('/api/fragments/threads?forum=')">
+    <p class="loading">Loading threads...</p>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <p>&copy; 2026 Forum</p>
+  <nav aria-label="Footer">
+    <a href="/">Home</a>
+    <a href="/forums">Forums</a>
+    <a href="/search">Search</a>
+  </nav>
+</footer>
+
+</div>
+<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.2/bundles/datastar.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="/sse-manager.js" defer></script>
+<script src="/forum.js" defer></script>
+<script src="/editor.js" defer></script>
+</body>
+</html>
